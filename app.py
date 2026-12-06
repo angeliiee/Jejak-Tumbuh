@@ -32,6 +32,7 @@ def create_app() -> Flask:
         static_folder=Config.STATIC_FOLDER,
     )
     flask_app.config.from_object(Config)
+    print("DEBUG SECRET_KEY TERBACA:", bool(flask_app.config.get("SECRET_KEY")))
 
     @flask_app.context_processor
     def inject_global_vars():
