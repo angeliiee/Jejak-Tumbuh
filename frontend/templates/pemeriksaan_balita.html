@@ -10,7 +10,7 @@
   </div>
 </div>
 
-<div style="display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; margin-bottom: 30px;">
+<div class="split-form-grid">
   <!-- Form Entry Pemeriksaan Balita -->
   <div class="card">
     <div class="card-title" style="margin-bottom: 18px;">
@@ -18,14 +18,14 @@
       <span>Formulir Pemeriksaan Baru</span>
     </div>
 
-    <form method="POST" action="{{ url_for('simpan_pemeriksaan_balita') }}" id="formBalita">
+    <form method="POST" action="{{ url_for('kader.simpan_pemeriksaan_balita') }}" id="formBalita" onsubmit="return preventDuplicateBalitaSubmit(this)">
       <!-- Pilih Balita -->
       <div class="form-group">
         <label class="form-label" for="selectBalita">Pilih Balita Terdaftar *</label>
         <select class="form-select" id="selectBalita" name="id_peserta" required onchange="onSelectBalita(this)">
           <option value="">-- Pilih Balita --</option>
           {% for b in balita_options %}
-            <option value="{{ b.id_peserta }}" data-nama="{{ b.nama }}" data-usia="{{ b.usia_bulan }}" data-gender="{{ b.jenis_kelamin }}" data-ortu="{{ b.nama_orang_tua }}" data-dusun="{{ b.alamat_dusun }}">
+            <option value="{{ b.id_peserta }}" data-nama="{{ b.nama }}" data-usia="{{ b.usia_bulan }}" data-dob="{{ (b.tanggal_lahir | string)[:10] if b.tanggal_lahir else '' }}" data-gender="{{ b.jenis_kelamin }}" data-ortu="{{ b.nama_orang_tua }}" data-dusun="{{ b.alamat_dusun }}">
               {{ b.id_peserta }} — {{ b.nama }} ({{ b.jenis_kelamin }}, {{ b.usia_bulan }} bln)
             </option>
           {% endfor %}
@@ -34,7 +34,7 @@
 
       <!-- Info Balita Terpilih -->
       <div id="infoBalitaBox" style="display: none; background: var(--card-subtle); padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--border); margin-bottom: 16px;">
-        <div style="display: flex; justify-content: space-between; font-size: 0.82rem;">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 0.82rem;">
           <span><strong>Orang Tua:</strong> <span id="infoOrtu">-</span></span>
           <span><strong>Dusun:</strong> <span id="infoDusun">-</span></span>
           <span><strong>Gender:</strong> <span id="infoGender">-</span></span>
@@ -43,30 +43,30 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Tanggal Pemeriksaan *</label>
-          <input type="date" class="form-control" name="tanggal_pemeriksaan" value="{{ today_iso }}" required>
+          <label class="form-label" for="inputTglPeriksaBalita">Tanggal Pemeriksaan *</label>
+          <input type="date" class="form-control" id="inputTglPeriksaBalita" name="tanggal_pemeriksaan" value="{{ today_iso }}" max="{{ today_iso }}" required onchange="recalcAgeFromDob()">
         </div>
         <div class="form-group">
-          <label class="form-label">Usia Saat Pemeriksaan (Bulan) *</label>
-          <input type="number" step="0.1" class="form-control" id="inputUsia" name="usia_bulan" placeholder="contoh: 24" required oninput="calculateLiveZScore()">
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Berat Badan (kg) *</label>
-          <input type="number" step="0.1" class="form-control" id="inputBB" name="berat_kg" placeholder="contoh: 11.5" required oninput="calculateLiveZScore()">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Tinggi / Panjang Badan (cm) *</label>
-          <input type="number" step="0.1" class="form-control" id="inputTB" name="tinggi_cm" placeholder="contoh: 86.0" required oninput="calculateLiveZScore()">
+          <label class="form-label" for="inputUsia">Usia Saat Pemeriksaan (Bulan) *</label>
+          <input type="number" inputmode="decimal" min="0" max="60" step="0.1" class="form-control" id="inputUsia" name="usia_bulan" placeholder="contoh: 24" required oninput="calculateLiveZScore()">
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Lingkar Kepala (cm)</label>
-          <input type="number" step="0.1" class="form-control" name="lingkar_kepala_cm" placeholder="contoh: 47.5">
+          <label class="form-label" for="inputBB">Berat Badan (kg) *</label>
+          <input type="number" inputmode="decimal" min="0.5" max="50" step="0.01" class="form-control" id="inputBB" name="berat_kg" placeholder="contoh: 11.5" required oninput="calculateLiveZScore()">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inputTB">Tinggi / Panjang Badan (cm) *</label>
+          <input type="number" inputmode="decimal" min="20" max="150" step="0.1" class="form-control" id="inputTB" name="tinggi_cm" placeholder="contoh: 86.0" required oninput="calculateLiveZScore()">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="inputLK">Lingkar Kepala (cm)</label>
+          <input type="number" inputmode="decimal" min="20" max="80" step="0.1" class="form-control" id="inputLK" name="lingkar_kepala_cm" placeholder="contoh: 47.5">
         </div>
         <div class="form-group">
           <label class="form-label">Pemberian Vitamin A</label>
@@ -77,12 +77,19 @@
         </div>
       </div>
 
-      <div class="form-group">
-        <label class="form-label">Status Imunisasi</label>
-        <select class="form-select" name="imunisasi">
-          <option value="Lengkap sesuai usia">Lengkap sesuai usia</option>
-          <option value="Belum lengkap">Belum lengkap</option>
-        </select>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Status Imunisasi</label>
+          <select class="form-select" name="imunisasi">
+            <option value="Lengkap sesuai usia">Lengkap sesuai usia</option>
+            <option value="Belum lengkap">Belum lengkap</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="inputJadwalBalita">Jadwal Kontrol Berikutnya (Opsional)</label>
+          <input type="date" class="form-control" id="inputJadwalBalita" name="jadwal_berikutnya">
+          <small style="color: var(--text-muted); font-size: 0.72rem;">Kosongkan untuk otomatis +28 hari.</small>
+        </div>
       </div>
 
       <div class="form-group">
@@ -142,7 +149,7 @@
 
 <!-- Riwayat Pemeriksaan Balita -->
 <div class="card">
-  <div class="card-header">
+  <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
     <div>
       <div class="card-title">
         <i class="fas fa-list-check"></i>
@@ -150,10 +157,14 @@
       </div>
       <div class="card-subtitle">Menampilkan {{ riwayat_balita | length }} riwayat penimbangan balita</div>
     </div>
+    <div class="table-search-wrap">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input type="search" id="searchRiwayatBalita" class="form-control table-search-input" data-table-search="tableRiwayatBalita" placeholder="Cari berdasarkan nama atau ID..." aria-label="Cari riwayat balita berdasarkan nama atau ID">
+    </div>
   </div>
 
   <div class="table-responsive">
-    <table class="modern-table">
+    <table class="modern-table" id="tableRiwayatBalita">
       <thead>
         <tr>
           <th>Tanggal</th>
@@ -171,9 +182,9 @@
       </thead>
       <tbody>
         {% for r in riwayat_balita %}
-        <tr>
+        <tr data-search="{{ r.id_peserta }} {{ r.nama }}">
           <td><strong>{{ r.tanggal_str }}</strong></td>
-          <td><strong>{{ r.nama or r.id_peserta }}</strong></td>
+          <td><code>{{ r.id_peserta }}</code> <strong>{{ r.nama or r.id_peserta }}</strong></td>
           <td>{{ r.jenis_kelamin or '-' }}</td>
           <td>{{ r.usia_bulan }} bln</td>
           <td>{{ r.berat_kg }} kg</td>
@@ -181,14 +192,13 @@
           <td><code>{{ r.z_bb_u }}</code></td>
           <td><code>{{ r.z_tb_u }}</code></td>
           <td>
-            {% if 'Stunting' in r.status_gizi or 'Sangat' in r.status_gizi %}
-              <span class="badge badge-red">{{ r.status_gizi }}</span>
-            {% elif 'kurang' in r.status_gizi.lower() %}
-              <span class="badge badge-amber">{{ r.status_gizi }}</span>
-            {% elif 'lebih' in r.status_gizi.lower() %}
-              <span class="badge badge-amber">{{ r.status_gizi }}</span>
+            {% set sg = r.status_gizi or 'Normal' %}
+            {% if 'Stunting' in sg or 'Sangat' in sg %}
+              <span class="badge badge-red">{{ sg }}</span>
+            {% elif 'kurang' in sg.lower() or 'lebih' in sg.lower() %}
+              <span class="badge badge-amber">{{ sg }}</span>
             {% else %}
-              <span class="badge badge-green">{{ r.status_gizi }}</span>
+              <span class="badge badge-green">{{ sg }}</span>
             {% endif %}
           </td>
           <td>{{ r.imunisasi or '-' }}</td>
@@ -222,6 +232,20 @@ var REF_WHO = {
 };
 
 var currentGender = "Perempuan";
+var currentDob = "";
+
+function preventDuplicateBalitaSubmit(form) {
+  if (form.dataset.submitting === 'true') return false;
+  if (!form.reportValidity()) return false;
+  form.dataset.submitting = 'true';
+  var submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.setAttribute('aria-busy', 'true');
+    submitButton.querySelector('span').textContent = 'Menyimpan pemeriksaan…';
+  }
+  return true;
+}
 
 function interp(x, xs, ys) {
   if (x <= xs[0]) return ys[0];
@@ -235,9 +259,23 @@ function interp(x, xs, ys) {
   return ys[0];
 }
 
+function recalcAgeFromDob() {
+  if (!currentDob) return;
+  var examDateStr = document.getElementById('inputTglPeriksaBalita').value;
+  if (!examDateStr) return;
+  var dParts = currentDob.split('-').map(Number);
+  var eParts = examDateStr.split('-').map(Number);
+  if (dParts.length === 3 && eParts.length === 3) {
+    var months = (eParts[0] - dParts[0]) * 12 + (eParts[1] - dParts[1]) + (eParts[2] - dParts[2]) / 30.4;
+    document.getElementById('inputUsia').value = Math.max(0, months).toFixed(1);
+    calculateLiveZScore();
+  }
+}
+
 function onSelectBalita(select) {
   var opt = select.options[select.selectedIndex];
   if (!opt.value) {
+    currentDob = "";
     document.getElementById('infoBalitaBox').style.display = 'none';
     return;
   }
@@ -246,12 +284,15 @@ function onSelectBalita(select) {
   document.getElementById('infoDusun').textContent = opt.getAttribute('data-dusun') || '-';
   document.getElementById('infoGender').textContent = opt.getAttribute('data-gender') || '-';
   currentGender = opt.getAttribute('data-gender') || 'Perempuan';
+  currentDob = opt.getAttribute('data-dob') || '';
 
   var usia = opt.getAttribute('data-usia');
-  if (usia) {
+  if (currentDob) {
+    recalcAgeFromDob();
+  } else if (usia) {
     document.getElementById('inputUsia').value = usia;
+    calculateLiveZScore();
   }
-  calculateLiveZScore();
 }
 
 function calculateLiveZScore() {
@@ -275,6 +316,11 @@ function calculateLiveZScore() {
     var bEl = document.getElementById('badgeZBB');
     bEl.className = "badge " + bClass;
     bEl.textContent = bLabel;
+  } else {
+    document.getElementById('previewZBB').textContent = '-';
+    var bReset = document.getElementById('badgeZBB');
+    bReset.className = 'badge badge-mocha';
+    bReset.textContent = 'Menunggu Data';
   }
 
   if (!isNaN(tb)) {
@@ -285,6 +331,11 @@ function calculateLiveZScore() {
     var tEl = document.getElementById('badgeZTB');
     tEl.className = "badge " + tClass;
     tEl.textContent = tLabel;
+  } else {
+    document.getElementById('previewZTB').textContent = '-';
+    var tReset = document.getElementById('badgeZTB');
+    tReset.className = 'badge badge-mocha';
+    tReset.textContent = 'Menunggu Data';
   }
 
   if (!isNaN(bb) && !isNaN(tb)) {
@@ -306,6 +357,9 @@ function calculateLiveZScore() {
 
     document.getElementById('previewStatusGizi').textContent = status;
     document.getElementById('previewRekomendasi').textContent = reco;
+  } else {
+    document.getElementById('previewStatusGizi').textContent = 'Normal';
+    document.getElementById('previewRekomendasi').textContent = 'Silakan masukkan usia, berat badan, dan tinggi badan untuk melihat evaluasi gizi.';
   }
 }
 </script>

@@ -2,7 +2,7 @@
 Skrip Migrasi dan Seed Data ke Supabase
 Membaca dataset CSV lokal dan mengunggahnya ke tabel Supabase PostgreSQL.
 Jalankan:
-    python posyandu_digital_v2/database/seed_supabase.py
+    python tools/seed_supabase.py
 """
 import sys
 from pathlib import Path
@@ -12,13 +12,18 @@ import pandas as pd
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from database.connection import get_supabase_client, is_connected, get_credentials, DATA_DIR
+from database.connection import get_supabase_client, is_connected, get_credentials, get_db_status, DATA_DIR
 
 
 def seed():
     url, key = get_credentials()
     print(f"[*] Menghubungkan ke Supabase: {url[:25]}...")
     client = get_supabase_client()
+    db_status = get_db_status()
+
+    if db_status.get("status") == "table_migration_needed":
+        print("[!] Supabase terjangkau, tetapi tabel belum tersedia (PGRST205). Jalankan database/schema.sql di SQL Editor Supabase terlebih dahulu.")
+        return False
 
     if not is_connected() or not client:
         print("[!] Gagal terhubung ke Supabase. Periksa kembali SUPABASE_URL dan SUPABASE_KEY di .env atau secrets.toml.")

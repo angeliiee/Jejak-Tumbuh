@@ -29,30 +29,30 @@
     <li class="guide-step card">
       <span class="guide-step-icon"><i class="fas fa-chart-pie"></i></span>
       <div class="guide-step-copy"><span class="guide-step-label">Langkah 5</span><h2>Gunakan dashboard</h2>
-        {% if session.get('user_role') == 'Kader' %}<p>Dashboard Posyandu merangkum peserta, pemeriksaan, dan indikator layanan.</p><a class="guide-action" href="{{ url_for('kader_dashboard') }}">Buka dashboard <i class="fas fa-arrow-right"></i></a>
-        {% elif session.get('user_role') == 'Orang Tua Balita' %}<p>Dashboard Tumbuh Kembang menampilkan balita yang terhubung, hasil ukur, dan perkembangan.</p><a class="guide-action" href="{{ url_for('ortu_dashboard') }}">Buka dashboard <i class="fas fa-arrow-right"></i></a>
-        {% else %}<p>Dashboard Kehamilan menampilkan informasi kehamilan dan pemeriksaan yang tercatat.</p><a class="guide-action" href="{{ url_for('ibu_dashboard') }}">Buka dashboard <i class="fas fa-arrow-right"></i></a>{% endif %}
+        {% if session.get('user_role') == 'Kader' %}<p>Dashboard Posyandu merangkum peserta, pemeriksaan, dan indikator layanan.</p><a class="guide-action" href="{{ url_for('kader.kader_dashboard') }}">Buka dashboard <i class="fas fa-arrow-right"></i></a>
+        {% elif session.get('user_role') == 'Orang Tua Balita' %}<p>Dashboard Tumbuh Kembang menampilkan profil balita, hasil pemeriksaan, riwayat, serta grafik berat dan tinggi terhadap usia. Pilih indikator/periode grafik untuk membaca perubahan; penjelasannya mengikuti pemeriksaan balita yang terhubung.</p><a class="guide-action" href="{{ url_for('peserta.ortu_dashboard') }}">Buka dashboard <i class="fas fa-arrow-right"></i></a>
+        {% else %}<p>Dashboard Kehamilan memuat hasil dan riwayat ANC. Grafik berat, LILA, Hb, dan tekanan darah dapat dipilih per indikator dan periode; penjelasan mengikuti catatan pemeriksaan Anda.</p><a class="guide-action" href="{{ url_for('peserta.ibu_dashboard') }}">Buka dashboard <i class="fas fa-arrow-right"></i></a>{% endif %}
       </div>
     </li>
     <li class="guide-step card">
       <span class="guide-step-icon"><i class="fas fa-compass"></i></span>
       <div class="guide-step-copy"><span class="guide-step-label">Langkah 6</span><h2>Buka fitur yang dibutuhkan</h2>
-        {% if session.get('user_role') == 'Kader' %}<p>Gunakan Data Peserta untuk mencari atau mendaftarkan peserta, Kalender untuk jadwal, dan Pusat Edukasi untuk materi kesehatan.</p><a class="guide-action" href="{{ url_for('peserta_list') }}">Buka data peserta <i class="fas fa-arrow-right"></i></a>
-        {% elif session.get('user_role') == 'Orang Tua Balita' %}<p>Buka edukasi untuk membaca materi gizi dan MP-ASI. Kalender menampilkan jadwal kunjungan yang tercatat.</p><a class="guide-action" href="{{ url_for('edukasi_view') }}">Buka edukasi <i class="fas fa-arrow-right"></i></a>
-        {% else %}<p>Buka Buku KIA dan edukasi untuk mempelajari informasi kehamilan. Kalender menampilkan jadwal kunjungan yang tercatat.</p><a class="guide-action" href="{{ url_for('ibu_dashboard') }}">Buka Buku KIA <i class="fas fa-arrow-right"></i></a>{% endif %}
+        {% if session.get('user_role') == 'Kader' %}<p>Gunakan Data Peserta untuk mencari atau mendaftarkan peserta, Kalender untuk jadwal, dan Pusat Edukasi untuk materi kesehatan.</p><a class="guide-action" href="{{ url_for('kader.peserta_list') }}">Buka data peserta <i class="fas fa-arrow-right"></i></a>
+        {% elif session.get('user_role') == 'Orang Tua Balita' %}<p>Buka edukasi untuk membaca materi gizi dan MP-ASI. Kalender menampilkan jadwal kunjungan yang tercatat.</p><a class="guide-action" href="{{ url_for('shared.edukasi_view') }}">Buka edukasi <i class="fas fa-arrow-right"></i></a>
+        {% else %}<p>Buka Buku KIA dan edukasi untuk mempelajari informasi kehamilan. Kalender menampilkan jadwal kunjungan yang tercatat.</p><a class="guide-action" href="{{ url_for('peserta.ibu_dashboard') }}">Buka Buku KIA <i class="fas fa-arrow-right"></i></a>{% endif %}
       </div>
     </li>
     <li class="guide-step card">
       <span class="guide-step-icon"><i class="fas fa-stethoscope"></i></span>
       <div class="guide-step-copy"><span class="guide-step-label">Langkah 7</span><h2>Catat pemeriksaan</h2>
-        {% if session.get('user_role') == 'Kader' %}<p>Pilih menu pemeriksaan balita atau ibu hamil, pilih peserta, isi hasil ukur dan catatan, lalu simpan. Masukkan jadwal berikutnya agar muncul di kalender.</p><div class="guide-actions"><a class="guide-action" href="{{ url_for('pemeriksaan_balita_view') }}">Pemeriksaan balita <i class="fas fa-arrow-right"></i></a><a class="guide-action" href="{{ url_for('pemeriksaan_ibu_view') }}">Pemeriksaan ibu hamil <i class="fas fa-arrow-right"></i></a></div>
+        {% if session.get('user_role') == 'Kader' %}<p>Pilih menu pemeriksaan balita atau ibu hamil, pilih peserta, isi hasil ukur dan catatan, lalu simpan. Jadwal kunjungan berikutnya dihitung otomatis (+28 hari, atau +14 hari untuk ibu hamil risiko tinggi) agar tampil di kalender.</p><div class="guide-actions"><a class="guide-action" href="{{ url_for('kader.pemeriksaan_balita_view') }}">Pemeriksaan balita <i class="fas fa-arrow-right"></i></a><a class="guide-action" href="{{ url_for('kader.pemeriksaan_ibu_view') }}">Pemeriksaan ibu hamil <i class="fas fa-arrow-right"></i></a></div>
         {% else %}<p>Pencatatan dilakukan kader Posyandu. Setelah data disimpan, hasil pemeriksaan akan tampil di dashboard dan riwayat akun yang terkait.</p>{% endif %}
       </div>
     </li>
     <li class="guide-step card">
       <span class="guide-step-icon"><i class="fas fa-file-lines"></i></span>
       <div class="guide-step-copy"><span class="guide-step-label">Langkah 8</span><h2>Lihat dan buat laporan</h2>
-        {% if session.get('user_role') == 'Kader' %}<p>Buka Laporan Posyandu, pilih periode, tinjau rekap tabel dan grafik, lalu simpan arsip atau ekspor ke PDF/Excel.</p><a class="guide-action" href="{{ url_for('laporan_view') }}">Buka laporan <i class="fas fa-arrow-right"></i></a>
+        {% if session.get('user_role') == 'Kader' %}<p>Buka Laporan Posyandu, pilih periode, tinjau rekap tabel dan grafik, lalu simpan arsip atau ekspor ke PDF/Excel.</p><a class="guide-action" href="{{ url_for('kader.laporan_view') }}">Buka laporan <i class="fas fa-arrow-right"></i></a>
         {% else %}<p>Laporan rekap dibuat dan dikelola kader. Informasi pemeriksaan pribadi dapat dilihat melalui dashboard dan riwayat.</p>{% endif %}
       </div>
     </li>
@@ -62,7 +62,7 @@
         {% if session.get('user_role') == 'Kader' %}<p>Buka Data Peserta untuk meninjau riwayat. Kalender menampilkan jadwal kunjungan berikutnya yang tersimpan di pemeriksaan.</p>
         {% elif session.get('user_role') == 'Orang Tua Balita' %}<p>Lihat riwayat penimbangan, hasil pengukuran, dan perkembangan balita di dashboard. Kalender menampilkan jadwal kunjungan berikutnya.</p>
         {% else %}<p>Lihat riwayat ANC dan hasil pemeriksaan di dashboard/Buku KIA. Kalender menampilkan jadwal kunjungan berikutnya.</p>{% endif %}
-        <a class="guide-action" href="{{ url_for('kegiatan_view') }}">Buka kalender <i class="fas fa-arrow-right"></i></a>
+        <a class="guide-action" href="{{ url_for('shared.kegiatan_view') }}">Buka kalender <i class="fas fa-arrow-right"></i></a>
       </div>
     </li>
   </ol>

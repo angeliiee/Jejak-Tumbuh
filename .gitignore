@@ -4,6 +4,7 @@
 .streamlit/secrets.toml
 credentials*.json
 client_secret*.json
+data/.Rhistory
 
 # Python
 __pycache__/
@@ -26,6 +27,3 @@ ENV/
 .idea/
 .DS_Store
 Thumbs.db
-
-# Data dummy untuk kebutuhan demo
-# CSV di folder data boleh di-upload ke GitHub

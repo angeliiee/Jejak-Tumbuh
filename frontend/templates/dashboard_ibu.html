@@ -5,11 +5,11 @@
 {% block content %}
 <div class="hero-card">
   <div class="hero-text">
-    <h2>Halo, {{ session.get('user_name', 'Ibu') }} 🤰</h2>
+    <h2>Halo, {{ session.get('user_name', 'Ibu') }}</h2>
     <p>Selamat datang di Buku KIA Digital Posyandu. Pantau kesehatan janin dan riwayat pemeriksaan kehamilan secara berkala.</p>
   </div>
   <div class="hero-actions">
-    <a href="{{ url_for('edukasi_view') }}" class="btn btn-secondary">
+    <a href="{{ url_for('shared.edukasi_view') }}" class="btn btn-secondary">
       <i class="fas fa-notes-medical"></i>
       <span>Tips Sehat Ibu Hamil</span>
     </a>
@@ -21,20 +21,25 @@
   <div class="card" style="background: linear-gradient(135deg, #FFFFFF 0%, #FAF7F2 100%);">
     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 16px;">
-        <div style="width: 58px; height: 58px; border-radius: 50%; background: var(--green-light); color: var(--green); display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--green-light); color: var(--green); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink:0;">
           <i class="fas fa-person-pregnant"></i>
         </div>
         <div>
-          <h3 style="font-size: 1.35rem; font-weight: 800; color: var(--dark-brown);">{{ ibu_data.nama }}</h3>
+          <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--dark-brown);">{{ ibu_data.nama }}</h3>
           <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px;">
-            ID: <code>{{ ibu_data.id_peserta }}</code> &bull; Usia Ibu: <strong>{{ ibu_data.usia_ibu_tahun or '-' }} Tahun</strong> &bull; Dusun: {{ ibu_data.alamat_dusun }}
+            ID: <code>{{ ibu_data.id_peserta }}</code> &bull; Usia Ibu: <strong>{{ ibu_data.usia_ibu_tahun or '-' }} Tahun</strong> &bull; Dusun: {{ ibu_data.alamat_dusun or '-' }}
           </p>
         </div>
       </div>
-      <div>
-        <span class="badge badge-green" style="font-size: 0.84rem; padding: 6px 14px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <span class="badge badge-green" style="font-size: 0.82rem; padding: 6px 14px;">
           Usia Kehamilan: {{ latest_exam.usia_kehamilan_minggu or ibu_data.usia_kehamilan_minggu or '-' }} Minggu
         </span>
+        {% if latest_exam.hpl %}
+        <span class="badge badge-mocha" style="font-size: 0.82rem; padding: 6px 14px;">
+          HPL: {{ (latest_exam.hpl | string)[:10] }}
+        </span>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -44,9 +49,13 @@
     <div class="stat-card">
       <div class="stat-info">
         <div class="stat-label">Tekanan Darah</div>
-        <div class="stat-value" style="font-size: 1.6rem;">{{ latest_exam.sistol or '-' }}/{{ latest_exam.diastol or '-' }}</div>
+        <div class="stat-value" style="font-size: 1.55rem;">
+          {{ (latest_exam.sistol ~ '/' ~ latest_exam.diastol) if latest_exam.sistol and latest_exam.diastol else '-' }}
+        </div>
         <div class="stat-desc">
-          {% if latest_exam.sistol and latest_exam.sistol >= 140 %}
+          {% if not latest_exam %}
+            <span class="badge badge-mocha">Belum Diperiksa</span>
+          {% elif latest_exam.sistol and (latest_exam.sistol >= 140 or (latest_exam.diastol and latest_exam.diastol >= 90)) %}
             <span class="badge badge-red">Hipertensi</span>
           {% else %}
             <span class="badge badge-green">Normal (&lt; 140/90)</span>
@@ -59,9 +68,11 @@
     <div class="stat-card">
       <div class="stat-info">
         <div class="stat-label">Lingkar Lengan (LILA)</div>
-        <div class="stat-value">{{ latest_exam.lila_cm or '-' }} cm</div>
+        <div class="stat-value">{{ latest_exam.lila_cm ~ ' cm' if latest_exam.lila_cm else '-' }}</div>
         <div class="stat-desc">
-          {% if latest_exam.status_kek == 'KEK' %}
+          {% if not latest_exam %}
+            <span class="badge badge-mocha">Belum Diperiksa</span>
+          {% elif latest_exam.status_kek == 'KEK' %}
             <span class="badge badge-red">Risiko KEK</span>
           {% else %}
             <span class="badge badge-green">Gizi Baik (&ge; 23.5)</span>
@@ -74,9 +85,11 @@
     <div class="stat-card">
       <div class="stat-info">
         <div class="stat-label">Kadar Hemoglobin (Hb)</div>
-        <div class="stat-value">{{ latest_exam.hb_gdl or '-' }} g/dL</div>
+        <div class="stat-value">{{ latest_exam.hb_gdl ~ ' g/dL' if latest_exam.hb_gdl else '-' }}</div>
         <div class="stat-desc">
-          {% if latest_exam.status_anemia == 'Anemia' %}
+          {% if not latest_exam %}
+            <span class="badge badge-mocha">Belum Diperiksa</span>
+          {% elif latest_exam.status_anemia == 'Anemia' %}
             <span class="badge badge-amber">Anemia Gestasional</span>
           {% else %}
             <span class="badge badge-green">Normal (&ge; 11 g/dL)</span>
@@ -89,16 +102,57 @@
     <div class="stat-card">
       <div class="stat-info">
         <div class="stat-label">Tingkat Risiko Ibu</div>
-        <div class="stat-value" style="font-size: 1.25rem;">{{ latest_exam.risiko or 'Risiko Rendah' }}</div>
+        <div class="stat-value" style="font-size: 1.2rem;">{{ latest_exam.risiko or 'Belum Diperiksa' }}</div>
         <div class="stat-desc">
-          {% if latest_exam.risiko == 'Risiko tinggi' %}
+          {% if not latest_exam %}
+            <span class="badge badge-mocha">Menunggu ANC</span>
+          {% elif latest_exam.risiko == 'Risiko tinggi' %}
             <span class="badge badge-red">Rujuk Bidan / RS</span>
+          {% elif latest_exam.risiko == 'Perlu pemantauan' %}
+            <span class="badge badge-amber">Pemantauan Intensif</span>
           {% else %}
             <span class="badge badge-green">Pemeriksaan Rutin</span>
           {% endif %}
         </div>
       </div>
       <div class="stat-icon green"><i class="fas fa-shield-halved"></i></div>
+    </div>
+  </div>
+
+  <!-- Grafik Riwayat ANC -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title"><i class="fas fa-chart-area"></i><span>Grafik Riwayat Pemeriksaan Kehamilan</span></div>
+        <div class="card-subtitle">Pilih indikator dan periode untuk melihat tren kesehatan Anda berdasarkan catatan ANC.</div>
+      </div>
+    </div>
+    <div class="form-row" style="align-items:end; gap:12px; margin:0 0 12px;">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" for="ibuMetric">Indikator grafik</label>
+        <select class="form-select" id="ibuMetric">
+          <option value="weight">Berat badan (kg)</option>
+          <option value="lila">Lingkar lengan / LILA (cm)</option>
+          <option value="hb">Hemoglobin / Hb (g/dL)</option>
+          <option value="systolic">Tekanan sistolik (mmHg)</option>
+          <option value="diastolic">Tekanan diastolik (mmHg)</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" for="ibuPeriod">Periode riwayat</label>
+        <select class="form-select" id="ibuPeriod">
+          <option value="all">Semua pemeriksaan</option>
+          <option value="12">12 bulan terakhir</option>
+          <option value="6">6 bulan terakhir</option>
+          <option value="3">3 bulan terakhir</option>
+        </select>
+      </div>
+    </div>
+    <div id="chartIbuANC" style="width:100%;height:350px;"></div>
+    <div class="card" style="margin:12px 0 0;background:var(--card-subtle);">
+      <div class="card-title" style="font-size:.95rem;"><i class="fas fa-lightbulb"></i> Cara membaca grafik</div>
+      <p style="color:var(--text-secondary);font-size:.84rem;line-height:1.6;margin:8px 0;">Sumbu mendatar menunjukkan usia kehamilan (minggu) dan sumbu tegak menunjukkan nilai indikator yang dipilih. Garis putus-putus menampilkan ambang batas pemantauan Kemenkes RI jika berlaku.</p>
+      <p id="ibuInterpretation" role="status" aria-live="polite" style="color:var(--dark-brown);font-size:.88rem;line-height:1.6;margin:0;"></p>
     </div>
   </div>
 
@@ -174,5 +228,114 @@
       Akun Anda belum terhubung dengan data peserta ibu hamil di Posyandu. Silakan hubungi kader posyandu untuk verifikasi profil Anda.
     </p>
   </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if ibu_data %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var data = {{ chart_ibu_data | tojson }};
+  var metricInput = document.getElementById('ibuMetric');
+  var periodInput = document.getElementById('ibuPeriod');
+  var insight = document.getElementById('ibuInterpretation');
+  var metricInfo = {
+    weight: { key: 'weight', label: 'berat badan', unit: 'kg', threshold: null },
+    lila: { key: 'lila', label: 'LILA', unit: 'cm', threshold: { val: 23.5, label: 'Batas KEK (23,5 cm)', color: '#C86D5E' } },
+    hb: { key: 'hb', label: 'Hb', unit: 'g/dL', threshold: { val: 11.0, label: 'Batas Anemia (11,0 g/dL)', color: '#D99B66' } },
+    systolic: { key: 'systolic', label: 'tekanan sistolik', unit: 'mmHg', threshold: { val: 140, label: 'Batas Hipertensi (140 mmHg)', color: '#C86D5E' } },
+    diastolic: { key: 'diastolic', label: 'tekanan diastolik', unit: 'mmHg', threshold: { val: 90, label: 'Batas Hipertensi (90 mmHg)', color: '#C86D5E' } }
+  };
+  var fmt = function (value) { return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(value); };
+  var dateFmt = function (value) { return new Date(value + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
+
+  function drawIbuChart() {
+    var metric = metricInfo[metricInput.value];
+    var period = periodInput.value;
+    var now = new Date();
+    var rows = data.records.filter(function (row) {
+      if (row.week === null || row[metric.key] === null) return false;
+      if (period === 'all') return true;
+      var cutoff = new Date(now);
+      cutoff.setMonth(cutoff.getMonth() - Number(period));
+      return new Date(row.date + 'T12:00:00') >= cutoff;
+    });
+
+    var traces = [{
+      x: rows.map(function (row) { return row.week; }),
+      y: rows.map(function (row) { return row[metric.key]; }),
+      type: 'scatter',
+      mode: 'lines+markers',
+      name: metric.label,
+      fill: 'tozeroy',
+      fillcolor: 'rgba(166, 138, 118, 0.16)',
+      marker: { size: 9, color: '#46372E', line: { color: '#FFFFFF', width: 2 } },
+      line: { color: '#A68A76', width: 3, shape: 'spline' },
+      text: rows.map(function (row) { return dateFmt(row.date); }),
+      hovertemplate: '<b>Usia hamil %{x} minggu</b><br>' + metric.label + ': %{y} ' + metric.unit + '<br>%{text}<extra></extra>'
+    }];
+
+    var shapes = [];
+    if (metric.threshold && rows.length) {
+      var minW = rows[0].week;
+      var maxW = rows[rows.length - 1].week;
+      if (minW === maxW) {
+        minW = Math.max(0, minW - 2);
+        maxW = maxW + 2;
+      }
+      traces.push({
+        x: [minW, maxW],
+        y: [metric.threshold.val, metric.threshold.val],
+        type: 'scatter',
+        mode: 'lines',
+        name: metric.threshold.label,
+        line: { color: metric.threshold.color, dash: 'dash', width: 1.8 }
+      });
+    }
+
+    var layout = {
+      font: { family: 'Plus Jakarta Sans, sans-serif', size: 12, color: '#46372E' },
+      hoverlabel: { bgcolor: '#46372E', bordercolor: '#C8B6A6', font: { color: '#FFFFFF', family: 'Plus Jakarta Sans, sans-serif', size: 12 } },
+      transition: { duration: 350, easing: 'cubic-in-out' },
+      margin: { t: 20, b: 56, l: 60, r: 18 },
+      paper_bgcolor: 'transparent',
+      plot_bgcolor: 'transparent',
+      xaxis: { title: 'Usia kehamilan (minggu)', gridcolor: '#EDE3D7', titlefont: { size: 12, color: '#6E5B50' }, tickfont: { size: 11, color: '#6E5B50' } },
+      yaxis: { title: metric.label + ' (' + metric.unit + ')', gridcolor: '#EDE3D7', titlefont: { size: 12, color: '#6E5B50' }, tickfont: { size: 11, color: '#6E5B50' } },
+      legend: { orientation: 'h', y: -0.24, x: 0.5, xanchor: 'center', font: { size: 11, color: '#6E5B50' } },
+      showlegend: Boolean(metric.threshold && rows.length),
+      shapes: shapes,
+      annotations: rows.length ? [] : [{ text: 'Belum ada data untuk indikator dan periode ini', xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, showarrow: false, font: { color: '#6E5B50', size: 14 } }]
+    };
+    Plotly.react('chartIbuANC', traces, layout, { responsive: true, displayModeBar: false });
+
+    var periodLabel = period === 'all' ? 'seluruh riwayat' : period + ' bulan terakhir';
+    if (!rows.length) {
+      insight.textContent = 'Belum ada data pemeriksaan yang cukup untuk indikator ' + metric.label + ' pada ' + periodLabel + '. Interpretasi akan tampil setelah data tersebut dicatat.';
+      return;
+    }
+    var first = rows[0], last = rows[rows.length - 1];
+    var status = '';
+    if (metric.key === 'lila') status = last.status_kek ? ' Status pemeriksaan terakhir: ' + last.status_kek + '.' : '';
+    if (metric.key === 'hb') status = last.status_anemia ? ' Status pemeriksaan terakhir: ' + last.status_anemia + '.' : '';
+    if (metric.key === 'systolic' || metric.key === 'diastolic') status = last.status_hipertensi ? ' Status tekanan darah pada pemeriksaan terakhir: ' + last.status_hipertensi + '.' : '';
+    if (last.risiko) status += ' Tingkat risiko tercatat: ' + last.risiko + '.';
+    if (rows.length === 1) {
+      insight.textContent = 'Periode ' + periodLabel + ' memuat 1 hasil pada ' + dateFmt(last.date) + ': ' + metric.label + ' ' + fmt(last[metric.key]) + ' ' + metric.unit + ' pada usia kehamilan ' + fmt(last.week) + ' minggu.' + status + ' Satu titik belum menunjukkan perubahan; lanjutkan pemeriksaan sesuai jadwal.';
+      return;
+    }
+    var delta = last[metric.key] - first[metric.key];
+    var trend = Math.abs(delta) < 0.05 ? 'relatif tetap' : (delta > 0 ? 'meningkat' : 'menurun');
+    insight.textContent = 'Pada ' + periodLabel + ', ' + metric.label + ' ' + trend + ' dari ' + fmt(first[metric.key]) + ' menjadi ' + fmt(last[metric.key]) + ' ' + metric.unit + ' (' + (delta > 0 ? '+' : '') + fmt(delta) + ' ' + metric.unit + ') dari ' + dateFmt(first.date) + ' sampai ' + dateFmt(last.date) + '.' + status + ' Grafik merangkum catatan pemeriksaan dan bukan pengganti penilaian tenaga kesehatan.';
+  }
+  metricInput.addEventListener('change', drawIbuChart);
+  periodInput.addEventListener('change', drawIbuChart);
+  window.addEventListener('resize', function () {
+    var el = document.getElementById('chartIbuANC');
+    if (el) Plotly.Plots.resize(el);
+  });
+  drawIbuChart();
+});
+</script>
 {% endif %}
 {% endblock %}

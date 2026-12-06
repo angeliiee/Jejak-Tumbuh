@@ -5,30 +5,44 @@
 {% block content %}
 <div class="card-header" style="margin-bottom: 24px; border-bottom: none; padding-bottom: 0;">
   <div>
-    <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--dark-brown);">📊 Laporan & Rekapitulasi Posyandu</h2>
+    <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--dark-brown);">Laporan &amp; Rekapitulasi Posyandu</h2>
     <p style="color: var(--text-secondary); margin-top: 4px;">Penyusunan rekapitulasi data bulanan, analisis agregat gizi WHO, dan ekspor resmi ke format Excel (.xlsx) dan PDF.</p>
   </div>
 </div>
 
 <!-- Filter Periode Laporan & Export Bar -->
+{% if db_status and db_status.status in ['table_migration_needed', 'connection_failed', 'error'] %}
+<div class="alert alert-danger" role="alert" style="align-items: flex-start;">
+  <i class="fas fa-database" style="margin-top: 3px;"></i>
+  <div>
+    <strong>Status Koneksi Supabase: {{ db_status.mode_label }}</strong><br>
+    {% if db_status.status == 'table_migration_needed' %}
+      Tabel database belum tersedia di schema cache Supabase (<code>PGRST205</code>). Jalankan <code>database/schema.sql</code> di Supabase Dashboard &rarr; SQL Editor agar ekspor PDF/Excel resmi dan arsip laporan terhubung langsung ke Supabase.
+    {% else %}
+      {{ db_status.error or 'Koneksi ke server Supabase gagal. Periksa konfigurasi .env dan jaringan.' }}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
 <div class="card" style="padding: 20px 24px; margin-bottom: 24px;">
-  <form method="GET" action="{{ url_for('laporan_view') }}" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+  <form method="GET" action="{{ url_for('kader.laporan_view') }}" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
     <div style="display: flex; align-items: center; gap: 12px;">
       <i class="fas fa-calendar-check" style="font-size: 1.2rem; color: var(--mocha);"></i>
       <div>
-        <div style="font-weight: 800; font-size: 0.95rem; color: var(--dark-brown);">Periode Rekapitulasi:</div>
-        <div style="font-size: 0.78rem; color: var(--text-muted);">Pilih bulan dan tahun data</div>
+        <div style="font-weight: 800; font-size: 0.95rem; color: var(--dark-brown);">Periode Rekapitulasi: {{ selected_periode_str }}</div>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">Pilih bulan dan tahun data sebelum meninjau atau mengunduh</div>
       </div>
     </div>
 
-    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-      <select name="bulan" class="form-select" style="width: 160px; padding: 8px 12px;">
+    <div class="filter-controls-bar" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <select name="bulan" class="form-select" style="width: 155px; padding: 8px 12px;">
         <option value="">Semua Bulan</option>
         {% for b_num, b_name in bulan_options %}
           <option value="{{ b_num }}" {% if selected_bulan == b_num %}selected{% endif %}>{{ b_name }}</option>
         {% endfor %}
       </select>
-      <select name="tahun" class="form-select" style="width: 130px; padding: 8px 12px;">
+      <select name="tahun" class="form-select" style="width: 125px; padding: 8px 12px;">
         <option value="">Semua Tahun</option>
         {% for yr in tahun_options %}
           <option value="{{ yr }}" {% if selected_tahun == yr %}selected{% endif %}>{{ yr }}</option>
@@ -38,14 +52,13 @@
         <i class="fas fa-arrows-rotate"></i> Perbarui Tampilan
       </button>
 
-      <!-- Ekspor Buttons -->
-      <a href="{{ url_for('ekspor_excel', bulan=selected_bulan, tahun=selected_tahun) }}" class="btn btn-primary btn-sm" title="Unduh Spreadsheet Excel">
+      <a href="{{ url_for('shared.ekspor_excel', bulan=selected_bulan, tahun=selected_tahun) }}" class="btn btn-primary btn-sm" title="Unduh Spreadsheet Excel">
         <i class="fas fa-file-excel"></i>
         <span>Ekspor Excel (.xlsx)</span>
       </a>
-      <a href="{{ url_for('ekspor_pdf', bulan=selected_bulan, tahun=selected_tahun) }}" class="btn btn-outline btn-sm" target="_blank" title="Cetak Berkas PDF Resmi">
+      <a href="{{ url_for('shared.ekspor_pdf', bulan=selected_bulan, tahun=selected_tahun) }}" class="btn btn-outline btn-sm" title="Unduh Berkas PDF Resmi">
         <i class="fas fa-file-pdf"></i>
-        <span>Cetak PDF Resmi</span>
+        <span>Export PDF Resmi</span>
       </a>
     </div>
   </form>
@@ -57,125 +70,131 @@
     <div class="stat-info">
       <div class="stat-label">Balita Ditimbang</div>
       <div class="stat-value">{{ rekap.total_balita_diperiksa }}</div>
-      <div class="stat-desc">Orang anak</div>
+      <div class="stat-desc">Pemeriksaan periode terpilih</div>
     </div>
-    <div class="stat-icon mocha">
-      <i class="fas fa-scale-balanced"></i>
-    </div>
+    <div class="stat-icon mocha"><i class="fas fa-scale-balanced"></i></div>
   </div>
 
   <div class="stat-card">
     <div class="stat-info">
       <div class="stat-label">Balita Status Normal</div>
       <div class="stat-value" style="color: var(--green);">{{ rekap.balita_normal }}</div>
-      <div class="stat-desc">Standar pertumbuhan WHO</div>
+      <div class="stat-desc">{{ rekap.balita_normal_pct }}% dari pemeriksaan</div>
     </div>
-    <div class="stat-icon green">
-      <i class="fas fa-circle-check"></i>
-    </div>
+    <div class="stat-icon green"><i class="fas fa-circle-check"></i></div>
   </div>
 
   <div class="stat-card">
     <div class="stat-info">
-      <div class="stat-label">Balita Stunting / Underweight</div>
+      <div class="stat-label">Balita Stunting</div>
       <div class="stat-value" style="color: var(--red);">{{ rekap.balita_stunting }}</div>
-      <div class="stat-desc">Perlu suplemen & MP-ASI</div>
+      <div class="stat-desc">{{ rekap.balita_stunting_pct }}% perlu intervensi</div>
     </div>
-    <div class="stat-icon red">
-      <i class="fas fa-triangle-exclamation"></i>
-    </div>
+    <div class="stat-icon red"><i class="fas fa-triangle-exclamation"></i></div>
   </div>
 
   <div class="stat-card">
     <div class="stat-info">
       <div class="stat-label">Ibu Hamil Risiko Tinggi</div>
       <div class="stat-value" style="color: var(--amber);">{{ rekap.ibu_risiko_tinggi }}</div>
-      <div class="stat-desc">Perlu rujukan faskes</div>
+      <div class="stat-desc">Dari {{ rekap.total_ibu_diperiksa }} pemeriksaan ANC</div>
     </div>
-    <div class="stat-icon amber">
-      <i class="fas fa-hospital-user"></i>
-    </div>
+    <div class="stat-icon amber"><i class="fas fa-hospital-user"></i></div>
+  </div>
+</div>
+
+<!-- Grafik Visual Rekapitulasi -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-title" style="margin-bottom: 12px;"><i class="fas fa-chart-pie"></i><span>Proporsi Status Gizi Balita</span></div>
+    <div id="chartLaporanBalita" class="chart-canvas-box"></div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="margin-bottom: 12px;"><i class="fas fa-chart-bar"></i><span>Faktor Risiko Ibu Hamil</span></div>
+    <div id="chartLaporanIbu" class="chart-canvas-box"></div>
   </div>
 </div>
 
 <!-- Tabel Rincian Rekapitulasi Standar Posyandu -->
-<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 28px;">
-  <!-- Rekap Balita -->
+<div class="split-2col-grid">
   <div class="card">
     <div class="card-title" style="margin-bottom: 16px;">
       <i class="fas fa-child"></i>
       <span>Rekapitulasi Indikator Balita (WHO)</span>
     </div>
-    <table class="modern-table">
-      <thead>
-        <tr>
-          <th>Indikator / Status Antropometri</th>
-          <th style="text-align: right;">Jumlah</th>
-          <th style="text-align: right;">Persentase</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><span class="badge badge-green">Gizi Baik / Normal</span></td>
-          <td style="text-align: right;"><strong>{{ rekap.balita_normal }}</strong></td>
-          <td style="text-align: right;">{{ rekap.balita_normal_pct }}%</td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-amber">Gizi Kurang (Underweight)</span></td>
-          <td style="text-align: right;"><strong>{{ rekap.balita_kurang }}</strong></td>
-          <td style="text-align: right;">{{ rekap.balita_kurang_pct }}%</td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-red">Stunting (Pendek / Sangat Pendek)</span></td>
-          <td style="text-align: right;"><strong>{{ rekap.balita_stunting }}</strong></td>
-          <td style="text-align: right;">{{ rekap.balita_stunting_pct }}%</td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-mocha">Risiko Gizi Lebih</span></td>
-          <td style="text-align: right;"><strong>{{ rekap.balita_lebih }}</strong></td>
-          <td style="text-align: right;">{{ rekap.balita_lebih_pct }}%</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>Indikator / Status Antropometri</th>
+            <th style="text-align: right;">Jumlah</th>
+            <th style="text-align: right;">Persentase</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-green">Gizi Baik / Normal</span></td>
+            <td style="text-align: right;"><strong>{{ rekap.balita_normal }}</strong></td>
+            <td style="text-align: right;">{{ rekap.balita_normal_pct }}%</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-amber">Gizi Kurang (Underweight)</span></td>
+            <td style="text-align: right;"><strong>{{ rekap.balita_kurang }}</strong></td>
+            <td style="text-align: right;">{{ rekap.balita_kurang_pct }}%</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-red">Stunting (Pendek / Sangat Pendek)</span></td>
+            <td style="text-align: right;"><strong>{{ rekap.balita_stunting }}</strong></td>
+            <td style="text-align: right;">{{ rekap.balita_stunting_pct }}%</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-mocha">Risiko Gizi Lebih</span></td>
+            <td style="text-align: right;"><strong>{{ rekap.balita_lebih }}</strong></td>
+            <td style="text-align: right;">{{ rekap.balita_lebih_pct }}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
-  <!-- Rekap Ibu Hamil -->
   <div class="card">
     <div class="card-title" style="margin-bottom: 16px;">
       <i class="fas fa-female"></i>
       <span>Rekapitulasi Indikator Ibu Hamil (ANC)</span>
     </div>
-    <table class="modern-table">
-      <thead>
-        <tr>
-          <th>Indikator Maternal Kemenkes</th>
-          <th style="text-align: right;">Jumlah</th>
-          <th style="text-align: right;">Keterangan</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Total Ibu Hamil Diperiksa</td>
-          <td style="text-align: right;"><strong>{{ rekap.total_ibu_diperiksa }}</strong></td>
-          <td style="text-align: right;">Kunjungan ANC</td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-red">Kurang Energi Kronis (KEK)</span></td>
-          <td style="text-align: right;"><strong>{{ rekap.ibu_kek }}</strong></td>
-          <td style="text-align: right;">LILA &lt; 23.5 cm</td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-amber">Anemia Gestasional</span></td>
-          <td style="text-align: right;"><strong>{{ rekap.ibu_anemia }}</strong></td>
-          <td style="text-align: right;">Hb &lt; 11.0 g/dL</td>
-        </tr>
-        <tr>
-          <td><span class="badge badge-red">Hipertensi / Preeklamsia</span></td>
-          <td style="text-align: right;"><strong>{{ rekap.ibu_hipertensi }}</strong></td>
-          <td style="text-align: right;">TD &ge; 140/90 mmHg</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>Indikator Maternal Kemenkes</th>
+            <th style="text-align: right;">Jumlah</th>
+            <th style="text-align: right;">Keterangan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Total Ibu Hamil Diperiksa</td>
+            <td style="text-align: right;"><strong>{{ rekap.total_ibu_diperiksa }}</strong></td>
+            <td style="text-align: right;">Kunjungan ANC</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-red">Kurang Energi Kronis (KEK)</span></td>
+            <td style="text-align: right;"><strong>{{ rekap.ibu_kek }}</strong></td>
+            <td style="text-align: right;">LILA &lt; 23.5 cm</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-amber">Anemia Gestasional</span></td>
+            <td style="text-align: right;"><strong>{{ rekap.ibu_anemia }}</strong></td>
+            <td style="text-align: right;">Hb &lt; 11.0 g/dL</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-red">Hipertensi / Preeklamsia</span></td>
+            <td style="text-align: right;"><strong>{{ rekap.ibu_hipertensi }}</strong></td>
+            <td style="text-align: right;">TD &ge; 140/90 mmHg</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
@@ -184,14 +203,14 @@
   <div class="card-header">
     <div class="card-title">
       <i class="fas fa-folder-open"></i>
-      <span>Simpan & Serahkan Laporan ke Puskesmas</span>
+      <span>Simpan &amp; Serahkan Laporan ke Puskesmas</span>
     </div>
   </div>
-  <form method="POST" action="{{ url_for('simpan_arsip_laporan') }}" style="display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap;">
+  <form method="POST" action="{{ url_for('kader.simpan_arsip_laporan') }}" style="display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap;">
     <input type="hidden" name="periode" value="{{ selected_periode_str }}">
-    <div style="flex: 1; min-width: 250px;">
-      <label class="form-label">Catatan Tambahan untuk Petugas Puskesmas</label>
-      <input type="text" class="form-control" name="catatan" placeholder="contoh: Rekapitulasi posyandu melati, stunting 2 balita telah diintervensi...">
+    <div style="flex: 1; min-width: 240px;">
+      <label class="form-label" for="catatanLaporan">Catatan Tambahan untuk Petugas Puskesmas</label>
+      <input type="text" id="catatanLaporan" class="form-control" name="catatan" placeholder="contoh: Rekapitulasi posyandu melati, tindak lanjut balita...">
     </div>
     <button type="submit" class="btn btn-primary">
       <i class="fas fa-cloud-arrow-up"></i>
@@ -200,11 +219,17 @@
   </form>
 
   <div style="margin-top: 24px;">
-    <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--dark-brown); margin-bottom: 12px;">
-      Arsip Riwayat Laporan Tersimpan
-    </h4>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+      <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--dark-brown); margin: 0;">
+        Arsip Riwayat Laporan Tersimpan
+      </h4>
+      <div class="table-search-wrap">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input type="search" id="searchArsipLaporan" class="form-control table-search-input" data-table-search="tableArsipLaporan" placeholder="Cari berdasarkan nama atau ID..." aria-label="Cari arsip laporan berdasarkan nama pembuat atau ID">
+      </div>
+    </div>
     <div class="table-responsive">
-      <table class="modern-table">
+      <table class="modern-table" id="tableArsipLaporan">
         <thead>
           <tr>
             <th>ID Laporan</th>
@@ -217,21 +242,21 @@
         </thead>
         <tbody>
           {% for lap in riwayat_laporan %}
-          <tr>
+          <tr data-search="{{ lap.id_laporan }} {{ lap.dibuat_oleh }}">
             <td><strong>{{ lap.id_laporan }}</strong></td>
             <td>{{ lap.periode }}</td>
             <td>{{ lap.dibuat_oleh }}</td>
             <td>{{ lap.tanggal_dibuat }}</td>
             <td>
-              {% if 'Diserahkan' in lap.status %}
+              {% if 'Diserahkan' in (lap.status | string) %}
                 <span class="badge badge-green"><i class="fas fa-check"></i> {{ lap.status }}</span>
               {% else %}
                 <span class="badge badge-amber"><i class="fas fa-clock"></i> {{ lap.status }}</span>
               {% endif %}
             </td>
             <td>
-              {% if 'Diserahkan' not in lap.status %}
-                <form method="POST" action="{{ url_for('serahkan_laporan_ke_puskesmas', id_laporan=lap.id_laporan) }}" style="display: inline;">
+              {% if 'Diserahkan' not in (lap.status | string) %}
+                <form method="POST" action="{{ url_for('kader.serahkan_laporan_ke_puskesmas', id_laporan=lap.id_laporan) }}" style="display: inline;">
                   <button type="submit" class="btn btn-sm btn-success">
                     <i class="fas fa-paper-plane"></i> Serahkan
                   </button>
@@ -253,4 +278,70 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var rekap = {{ rekap | tojson }};
+  var baseFont = { family: 'Plus Jakarta Sans, sans-serif', size: 12, color: '#46372E' };
+  var axisStyle = { gridcolor: '#EDE3D7', zeroline: false, titlefont: { size: 12, color: '#6E5B50' }, tickfont: { size: 11, color: '#6E5B50' } };
+  var hoverStyle = {
+    bgcolor: '#46372E',
+    bordercolor: '#C8B6A6',
+    font: { color: '#FFFFFF', family: 'Plus Jakarta Sans, sans-serif', size: 12 }
+  };
+  var balVals = [rekap.balita_normal || 0, rekap.balita_kurang || 0, rekap.balita_stunting || 0, rekap.balita_lebih || 0];
+  var balTot = balVals.reduce(function (a, b) { return a + b; }, 0);
+
+  Plotly.newPlot('chartLaporanBalita', [{
+    values: balTot ? balVals : [1],
+    labels: balTot ? ['Normal', 'Gizi Kurang', 'Stunting', 'Risiko Lebih'] : ['Belum ada data'],
+    type: 'pie',
+    hole: 0.56,
+    marker: { colors: balTot ? ['#6B9078', '#D99B66', '#C86D5E', '#A68A76'] : ['#E8DCCB'], line: { color: '#FFFFFF', width: 2.5 } },
+    textinfo: balTot ? 'percent' : 'none',
+    hovertemplate: balTot ? '<b>%{label}</b><br>Jumlah: %{value} (%{percent})<extra></extra>' : 'Belum ada data<extra></extra>'
+  }], {
+    font: baseFont,
+    hoverlabel: hoverStyle,
+    margin: { t: 18, b: 54, l: 16, r: 16 },
+    paper_bgcolor: 'transparent',
+    legend: { orientation: 'h', y: -0.15, x: 0.5, xanchor: 'center', font: { size: 11, color: '#6E5B50' } },
+    annotations: [{
+      text: '<b>' + balTot + '</b><br><span style="font-size:11px;color:#6E5B50;">Balita</span>',
+      x: 0.5, y: 0.5, showarrow: false, font: { size: 16, color: '#46372E' }
+    }]
+  }, { responsive: true, displayModeBar: false });
+
+  var ibuVals = [rekap.ibu_kek || 0, rekap.ibu_anemia || 0, rekap.ibu_hipertensi || 0, rekap.ibu_risiko_tinggi || 0];
+  Plotly.newPlot('chartLaporanIbu', [{
+    x: ['KEK', 'Anemia', 'Hipertensi', 'Risiko Tinggi'],
+    y: ibuVals,
+    type: 'bar',
+    text: ibuVals,
+    textposition: 'auto',
+    marker: {
+      color: ['rgba(217,155,102,0.86)', 'rgba(227,178,132,0.88)', 'rgba(200,109,94,0.88)', 'rgba(166,90,78,0.92)'],
+      line: { color: ['#D99B66', '#C98F5C', '#C86D5E', '#9E5045'], width: 1.5 }
+    },
+    hovertemplate: '<b>%{x}</b><br>Jumlah kasus: %{y}<extra></extra>'
+  }], {
+    font: baseFont,
+    hoverlabel: hoverStyle,
+    margin: { t: 22, b: 54, l: 48, r: 16 },
+    paper_bgcolor: 'transparent',
+    plot_bgcolor: 'transparent',
+    yaxis: Object.assign({}, axisStyle, { rangemode: 'tozero', tickformat: 'd', title: 'Jumlah Kasus' }),
+    xaxis: { gridcolor: 'transparent', tickfont: { size: 11, color: '#6E5B50' } }
+  }, { responsive: true, displayModeBar: false });
+
+  window.addEventListener('resize', function () {
+    ['chartLaporanBalita', 'chartLaporanIbu'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) Plotly.Plots.resize(el);
+    });
+  });
+});
+</script>
 {% endblock %}

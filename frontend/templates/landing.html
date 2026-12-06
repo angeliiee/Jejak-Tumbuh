@@ -3,421 +3,738 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Selamat Datang — JEJAK TUMBUH Posyandu Digital</title>
+  <title>JEJAK TUMBUH — Posyandu Digital</title>
 
-  <!-- Google Font: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-  <!-- Font Awesome 6.5 -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-  <!-- Cream Mocha Theme & Landing Styles -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/cream_mocha.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
 </head>
 <body class="landing-body">
 
-  <div class="bg-decor bg-decor-1"></div>
-  <div class="bg-decor bg-decor-2"></div>
+  <!-- Soft Cream Mocha Ambient Background -->
+  <div class="bg-decor bg-decor-1" data-parallax="0.03"></div>
+  <div class="bg-decor bg-decor-2" data-parallax="-0.02"></div>
+  <div class="bg-decor bg-decor-3" data-parallax="0.02"></div>
 
-  <div class="landing-container">
-    <!-- Stepper Navigation Header (AutoEDA Onboarding Style) -->
-    <div class="landing-stepper-bar">
-      <div class="stepper-pill active" id="stepper-pill-1" onclick="goToStep(1)">
-        <span class="stepper-dot"></span>
-        <span>1. Sambutan</span>
+  <!-- Flash Notification Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <script id="server-flash-data" type="application/json">{{ messages|tojson }}</script>
+    {% endif %}
+  {% endwith %}
+
+  <!-- ═══════════════════════════════════════════════════════════
+       1. NAVBAR DENGAN LOGO JEJAK TUMBUH
+  ═══════════════════════════════════════════════════════════ -->
+  <header class="landing-navbar" id="landing-navbar">
+    <div class="landing-nav-inner">
+      <a href="#step-1" class="nav-brand-wrap" onclick="goToStep(1); return false;">
+        <img src="{{ url_for('static', filename='img/logo.jpeg') }}" alt="Logo JEJAK TUMBUH" class="nav-brand-logo" onerror="this.style.display='none'">
+        <div>
+          <div class="nav-brand-name">JEJAK TUMBUH</div>
+          <div class="nav-brand-sub">Posyandu Digital</div>
+        </div>
+      </a>
+
+      <nav class="landing-nav-links" aria-label="Navigasi Utama">
+        <a href="#step-1">Beranda</a>
+        <a href="#pengguna">Pengguna</a>
+        <a href="#manfaat">Manfaat</a>
+        <a href="#preview-dashboard">Pratinjau</a>
+        <a href="#step-2">Alur</a>
+        <a href="#pusat-edukasi">Edukasi</a>
+        <a href="{{ url_for('auth.panduan_view') }}">Panduan</a>
+      </nav>
+
+      <div class="landing-nav-cta">
+        <button type="button" class="btn btn-primary btn-sm" onclick="goToStep(3)">
+          <i class="fas fa-right-to-bracket"></i>
+          <span>Masuk / Daftar</span>
+        </button>
+        <button type="button" class="landing-mobile-menu-btn" id="landingMobileToggle" aria-label="Buka menu navigasi" aria-expanded="false">
+          <i class="fas fa-bars"></i>
+        </button>
       </div>
-      <div class="stepper-line"></div>
-      <div class="stepper-pill" id="stepper-pill-2" onclick="goToStep(2)">
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="landing-mobile-drawer" id="landingMobileDrawer" hidden>
+      <a href="#step-1" onclick="closeLandingDrawer()">Beranda</a>
+      <a href="#pengguna" onclick="closeLandingDrawer()">Pengguna Utama</a>
+      <a href="#manfaat" onclick="closeLandingDrawer()">Manfaat Aplikasi</a>
+      <a href="#preview-dashboard" onclick="closeLandingDrawer()">Pratinjau Dashboard</a>
+      <a href="#step-2" onclick="closeLandingDrawer()">Alur Penggunaan</a>
+      <a href="#pusat-edukasi" onclick="closeLandingDrawer()">Pusat Edukasi</a>
+      <a href="{{ url_for('auth.panduan_view') }}">Panduan Lengkap</a>
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="closeLandingDrawer(); goToStep(3);">
+        Masuk / Daftar Sekarang
+      </button>
+    </div>
+  </header>
+
+  <main class="landing-container">
+
+    <!-- Compact Onboarding Stepper Bar -->
+    <div class="landing-stepper-bar" aria-label="Navigasi Cepat Tahapan">
+      <button type="button" class="stepper-pill active" id="stepper-pill-1" onclick="goToStep(1)">
         <span class="stepper-dot"></span>
-        <span>2. Panduan & Aktor</span>
-      </div>
-      <div class="stepper-line"></div>
-      <div class="stepper-pill" id="stepper-pill-3" onclick="goToStep(3)">
+        <span>1. Pengenalan</span>
+      </button>
+      <div class="stepper-line" aria-hidden="true"></div>
+      <button type="button" class="stepper-pill" id="stepper-pill-2" onclick="goToStep(2)">
+        <span class="stepper-dot"></span>
+        <span>2. Alur Posyandu</span>
+      </button>
+      <div class="stepper-line" aria-hidden="true"></div>
+      <button type="button" class="stepper-pill" id="stepper-pill-3" onclick="goToStep(3)">
         <span class="stepper-dot"></span>
         <span>3. Masuk / Daftar</span>
+      </button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         2. HERO SECTION (HEADLINE, DESKRIPSI, CTA & ILUSTRASI 4 KARAKTER)
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="landing-section landing-card landing-step active" id="step-1">
+      <div class="welcome-hero">
+        <div class="welcome-left">
+          <div class="welcome-logo-box">
+            <img src="{{ url_for('static', filename='img/logo.jpeg') }}" alt="Logo JEJAK TUMBUH" class="welcome-logo-img" onerror="this.style.display='none'">
+            <div>
+              <div class="welcome-app-name">JEJAK TUMBUH</div>
+              <div class="welcome-tagline">Posyandu Digital · Standar WHO &amp; Kemenkes RI</div>
+            </div>
+          </div>
+
+          <h1 class="welcome-title">
+            Pantau Tumbuh Kembang, <br>
+            <span class="welcome-title-gradient">Wujudkan Generasi Sehat.</span>
+          </h1>
+
+          <p class="welcome-desc">
+            Platform Posyandu Digital yang hangat, tertata, dan mudah dipakai masyarakat untuk mencatat penimbangan balita standar WHO, skrining ibu hamil, hingga laporan resmi ke Puskesmas.
+          </p>
+
+          <div class="welcome-features-list">
+            <div class="welcome-feature-item">
+              <i class="fas fa-check-circle"></i>
+              <span>Kalkulasi Z-Score WHO &amp; Kurva KMS Digital secara otomatis</span>
+            </div>
+            <div class="welcome-feature-item">
+              <i class="fas fa-check-circle"></i>
+              <span>Buku KIA &amp; Skrining Risiko Ibu Hamil Kemenkes RI</span>
+            </div>
+            <div class="welcome-feature-item">
+              <i class="fas fa-check-circle"></i>
+              <span>Ekspor Laporan Bulanan Resmi dalam format PDF &amp; Excel</span>
+            </div>
+          </div>
+
+          <div class="hero-cta-row">
+            <button type="button" class="btn btn-primary" onclick="goToStep(3)">
+              <i class="fas fa-right-to-bracket"></i>
+              <span>Masuk / Daftar Sekarang</span>
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="goToStep(2)">
+              <span>Pelajari Alur Penggunaan</span>
+              <i class="fas fa-arrow-down"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="welcome-right">
+          <div class="welcome-illustration" data-parallax="0.018">
+            <div class="posyandu-art-box">
+              {{ posyandu_art|safe }}
+            </div>
+            <div class="art-caption">Ekosistem Posyandu Digital Ramah Masyarakat</div>
+            <div class="art-sub">Sentuh atau pilih karakter untuk melihat peran masing-masing</div>
+            <div class="character-interactive-badges" role="region" aria-label="Sorotan Empat Karakter Posyandu">
+              <button type="button" class="char-pill" onclick="triggerCharFocus('dokter')" title="Sorot Dokter">
+                <span class="char-dot dokter"></span><span>Dokter</span>
+              </button>
+              <button type="button" class="char-pill" onclick="triggerCharFocus('kader')" title="Sorot Kader Posyandu">
+                <span class="char-dot kader"></span><span>Kader Posyandu</span>
+              </button>
+              <button type="button" class="char-pill" onclick="triggerCharFocus('pregnant')" title="Sorot Ibu Hamil">
+                <span class="char-dot pregnant"></span><span>Ibu Hamil</span>
+              </button>
+              <button type="button" class="char-pill" onclick="triggerCharFocus('child')" title="Sorot Balita">
+                <span class="char-dot child"></span><span>Balita</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         3. PENGENALAN TIGA PENGGUNA UTAMA
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="landing-section reveal-on-scroll" id="pengguna">
+      <div class="section-header-center">
+        <span class="badge badge-mocha">Ekosistem Terhubung</span>
+        <h2 class="section-heading-lg">Dirancang untuk Tiga Pengguna Utama Posyandu</h2>
+        <p class="section-subheading">Setiap peran memiliki ruang kerja dan informasi yang relevan, aman, dan saling terintegrasi.</p>
+      </div>
+
+      <div class="actors-grid">
+        <article class="actor-card kader">
+          <div class="actor-icon-bubble"><i class="fas fa-user-nurse"></i></div>
+          <h3>Kader Posyandu</h3>
+          <p>Mengelola data peserta, mencatat penimbangan balita dan pemeriksaan ANC ibu hamil dengan pratinjau Z-score dan risiko otomatis, serta mengunduh laporan PDF dan Excel.</p>
+          <span class="actor-tag">Pencatatan &amp; Pelaporan</span>
+        </article>
+
+        <article class="actor-card ortu">
+          <div class="actor-icon-bubble"><i class="fas fa-baby"></i></div>
+          <h3>Orang Tua Balita</h3>
+          <p>Memantau berat dan tinggi badan si kecil melalui kurva KMS digital standar WHO, membaca saran nutrisi sesuai usia, serta melihat jadwal kunjungan berikutnya.</p>
+          <span class="actor-tag">Pantauan Tumbuh Kembang</span>
+        </article>
+
+        <article class="actor-card ibu">
+          <div class="actor-icon-bubble"><i class="fas fa-person-pregnant"></i></div>
+          <h3>Ibu Hamil</h3>
+          <p>Mengakses Buku KIA Digital untuk memantau tekanan darah, LILA, kadar hemoglobin (Hb), taksiran persalinan, serta materi edukasi kehamilan sehat.</p>
+          <span class="actor-tag">Buku KIA Digital</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         4. PENJELASAN MANFAAT APLIKASI
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="landing-section reveal-on-scroll" id="manfaat">
+      <div class="section-header-center">
+        <span class="badge badge-mocha">Nilai Guna Nyata</span>
+        <h2 class="section-heading-lg">Mengapa Posyandu Memilih Jejak Tumbuh?</h2>
+        <p class="section-subheading">Mengubah pencatatan buku manual menjadi layanan kesehatan digital yang cepat, akurat, dan ramah keluarga.</p>
+      </div>
+
+      <div class="benefits-grid">
+        <article class="benefit-card">
+          <div class="benefit-icon mocha"><i class="fas fa-scale-balanced"></i></div>
+          <h3>Standar WHO Otomatis</h3>
+          <p>Perhitungan Z-Score BB/U dan TB/U langsung tersaji saat input angka pengukuran sehingga risiko stunting terdeteksi lebih dini.</p>
+        </article>
+
+        <article class="benefit-card">
+          <div class="benefit-icon green"><i class="fas fa-shield-heart"></i></div>
+          <h3>Skrining Risiko Maternal</h3>
+          <p>Evaluasi KEK, anemia gestasional, dan hipertensi ibu hamil mengikuti pedoman Kementerian Kesehatan RI secara konsisten.</p>
+        </article>
+
+        <article class="benefit-card">
+          <div class="benefit-icon blue"><i class="fas fa-file-export"></i></div>
+          <h3>Siap Cetak PDF &amp; Excel</h3>
+          <p>Rekap bulanan Posyandu tersusun rapi dalam dokumen PDF berkop resmi dan Excel multi-sheet dengan filter siap kirim ke Puskesmas.</p>
+        </article>
+
+        <article class="benefit-card">
+          <div class="benefit-icon amber"><i class="fas fa-calendar-check"></i></div>
+          <h3>Transparan &amp; Terjadwal</h3>
+          <p>Kalender kegiatan otomatis menampilkan jadwal kunjungan ulang dari setiap pemeriksaan sehingga orang tua tidak terlewat.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         5. PREVIEW DASHBOARD (PRATINJAU ANTARMUKA)
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="landing-section landing-card reveal-on-scroll" id="preview-dashboard">
+      <div class="preview-header-row">
+        <div>
+          <span class="badge badge-mocha" style="margin-bottom:8px;">Pratinjau Antarmuka</span>
+          <h2 class="section-heading-lg" style="margin-bottom:4px;">Tampilan Dashboard Sesuai Peran</h2>
+          <p class="section-subheading" style="margin:0;">Contoh tampilan visual aplikasi saat digunakan oleh Kader, Orang Tua Balita, dan Ibu Hamil.</p>
+        </div>
+        <div class="preview-tab-group" role="tablist" aria-label="Pilih pratinjau dashboard">
+          <button type="button" class="preview-tab active" data-preview-target="kader" onclick="switchPreviewTab('kader', this)">Dashboard Kader</button>
+          <button type="button" class="preview-tab" data-preview-target="ortu" onclick="switchPreviewTab('ortu', this)">KMS Balita</button>
+          <button type="button" class="preview-tab" data-preview-target="ibu" onclick="switchPreviewTab('ibu', this)">Buku KIA Ibu</button>
+        </div>
+      </div>
+
+      <div class="preview-stage">
+        <!-- Preview Panel 1: Kader -->
+        <div class="preview-panel active" id="preview-panel-kader">
+          <div class="preview-window-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="preview-url">Pratinjau · /kader/dashboard</span>
+          </div>
+          <div class="preview-body">
+            <div class="preview-kpi-row">
+              <div class="preview-kpi"><span>Peserta Balita</span><strong>Terdaftar Aktif</strong></div>
+              <div class="preview-kpi"><span>Ibu Hamil ANC</span><strong>Pemantauan Rutin</strong></div>
+              <div class="preview-kpi"><span>Status Gizi WHO</span><strong>Z-Score Otomatis</strong></div>
+              <div class="preview-kpi"><span>Ekspor Laporan</span><strong>PDF &amp; Excel Resmi</strong></div>
+            </div>
+            <div class="preview-chart-grid">
+              <div class="preview-chart-box">
+                <div class="preview-chart-title">Distribusi Status Gizi Balita</div>
+                <svg viewBox="0 0 280 110" class="preview-mini-svg" aria-hidden="true">
+                  <rect x="20" y="25" width="38" height="65" rx="6" fill="#2E7D32" opacity="0.82"/>
+                  <rect x="82" y="55" width="38" height="35" rx="6" fill="#D97706" opacity="0.82"/>
+                  <rect x="144" y="65" width="38" height="25" rx="6" fill="#C0392B" opacity="0.82"/>
+                  <rect x="206" y="72" width="38" height="18" rx="6" fill="#A68A76" opacity="0.82"/>
+                  <line x1="12" y1="90" x2="264" y2="90" stroke="#DECFC0" stroke-width="1.5"/>
+                </svg>
+              </div>
+              <div class="preview-chart-box">
+                <div class="preview-chart-title">Tren Kunjungan Bulanan</div>
+                <svg viewBox="0 0 280 110" class="preview-mini-svg" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="prevArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#A68A76" stop-opacity="0.38"/>
+                      <stop offset="100%" stop-color="#A68A76" stop-opacity="0.02"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M18,78 Q70,58 118,62 T205,36 T262,24 L262,90 L18,90 Z" fill="url(#prevArea)"/>
+                  <path d="M18,78 Q70,58 118,62 T205,36 T262,24" fill="none" stroke="#8C715E" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="18" cy="78" r="4" fill="#46372E"/>
+                  <circle cx="118" cy="62" r="4" fill="#46372E"/>
+                  <circle cx="205" cy="36" r="4" fill="#46372E"/>
+                  <circle cx="262" cy="24" r="4" fill="#46372E"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Panel 2: Ortu -->
+        <div class="preview-panel" id="preview-panel-ortu">
+          <div class="preview-window-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="preview-url">Pratinjau · /ortu/dashboard</span>
+          </div>
+          <div class="preview-body">
+            <div class="preview-kpi-row">
+              <div class="preview-kpi"><span>Grafik KMS</span><strong>Kurva BB/U &amp; TB/U</strong></div>
+              <div class="preview-kpi"><span>Interpretasi</span><strong>Penjelasan Otomatis</strong></div>
+              <div class="preview-kpi"><span>Rekomendasi Gizi</span><strong>Sesuai Fase Usia</strong></div>
+              <div class="preview-kpi"><span>Multi Anak</span><strong>Pilih Profil Balita</strong></div>
+            </div>
+            <div class="preview-chart-box" style="margin-top:12px;">
+              <div class="preview-chart-title">Kurva Rujukan WHO &amp; Titik Penimbangan Anak</div>
+              <svg viewBox="0 0 540 115" class="preview-mini-svg" aria-hidden="true">
+                <path d="M20,88 Q180,62 520,25" fill="none" stroke="#D97706" stroke-dasharray="4 4" stroke-width="1.8"/>
+                <path d="M20,95 Q180,72 520,42" fill="none" stroke="#2E7D32" stroke-width="2.2"/>
+                <path d="M20,104 Q180,86 520,62" fill="none" stroke="#C0392B" stroke-dasharray="4 4" stroke-width="1.8"/>
+                <path d="M40,94 L160,80 L280,68 L410,54" fill="none" stroke="#8C715E" stroke-width="3"/>
+                <circle cx="40" cy="94" r="5" fill="#46372E"/>
+                <circle cx="160" cy="80" r="5" fill="#46372E"/>
+                <circle cx="280" cy="68" r="5" fill="#46372E"/>
+                <circle cx="410" cy="54" r="5" fill="#46372E"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Panel 3: Ibu -->
+        <div class="preview-panel" id="preview-panel-ibu">
+          <div class="preview-window-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="preview-url">Pratinjau · /ibu/dashboard</span>
+          </div>
+          <div class="preview-body">
+            <div class="preview-kpi-row">
+              <div class="preview-kpi"><span>Tekanan Darah</span><strong>Pantauan Preeklamsia</strong></div>
+              <div class="preview-kpi"><span>LILA Maternal</span><strong>Skrining KEK</strong></div>
+              <div class="preview-kpi"><span>Kadar Hb</span><strong>Deteksi Anemia</strong></div>
+              <div class="preview-kpi"><span>Buku KIA Digital</span><strong>Riwayat &amp; HPL</strong></div>
+            </div>
+            <div class="preview-chart-box" style="margin-top:12px;">
+              <div class="preview-chart-title">Rekam Perkembangan ANC Mingguan</div>
+              <svg viewBox="0 0 540 115" class="preview-mini-svg" aria-hidden="true">
+                <path d="M30,85 Q170,65 300,52 T510,30 L510,100 L30,100 Z" fill="#E8DCCB" opacity="0.7"/>
+                <path d="M30,85 Q170,65 300,52 T510,30" fill="none" stroke="#A68A76" stroke-width="3"/>
+                <circle cx="30" cy="85" r="5" fill="#46372E"/>
+                <circle cx="185" cy="64" r="5" fill="#46372E"/>
+                <circle cx="345" cy="46" r="5" fill="#46372E"/>
+                <circle cx="510" cy="30" r="5" fill="#46372E"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         6. ALUR PENGGUNAAN POSYANDU DIGITAL (FLEKSIBEL TANPA SCROLL-LOCK)
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="landing-section landing-card landing-step active" id="step-2">
+      <div class="guide-header">
+        <span class="badge badge-mocha" style="margin-bottom: 10px;">Alur Penggunaan</span>
+        <h2 class="guide-title">Langkah Menggunakan JEJAK TUMBUH</h2>
+        <p class="guide-desc">Ikuti alur ringkas berikut mulai dari mengenal layanan hingga memantau riwayat kesehatan keluarga.</p>
+      </div>
+
+      <div class="usage-guide-scroll-track" id="usage-guide-scroll-track">
+        <div class="usage-guide-pin">
+          <div class="feature-steps-box usage-guide" id="usage-guide">
+            <div class="usage-guide-progress" aria-label="Kemajuan panduan">
+              <div class="usage-guide-progress-labels">
+                <span id="usage-guide-count">Tahap 1 dari 6</span>
+                <span id="usage-guide-percent">17% selesai</span>
+              </div>
+              <div class="usage-guide-track" role="progressbar" aria-label="Progres panduan" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" id="usage-guide-progressbar">
+                <span id="usage-guide-progress-fill"></span>
+              </div>
+            </div>
+
+            <nav class="usage-guide-step-nav" aria-label="Pilih tahap panduan">
+              <button type="button" class="usage-guide-step-link is-active" data-guide-go="0" aria-current="step" aria-label="Tahap 1: Halaman utama"><span>1</span><small>Halaman awal</small></button>
+              <button type="button" class="usage-guide-step-link" data-guide-go="1" aria-label="Tahap 2: Login"><span>2</span><small>Login</small></button>
+              <button type="button" class="usage-guide-step-link" data-guide-go="2" aria-label="Tahap 3: Registrasi"><span>3</span><small>Registrasi</small></button>
+              <button type="button" class="usage-guide-step-link" data-guide-go="3" aria-label="Tahap 4: Dashboard"><span>4</span><small>Dashboard</small></button>
+              <button type="button" class="usage-guide-step-link" data-guide-go="4" aria-label="Tahap 5: Fitur"><span>5</span><small>Fitur</small></button>
+              <button type="button" class="usage-guide-step-link" data-guide-go="5" aria-label="Tahap 6: Riwayat"><span>6</span><small>Riwayat</small></button>
+            </nav>
+
+            <div class="usage-guide-panels" aria-live="polite" aria-atomic="true">
+              <article class="usage-guide-panel is-active" data-guide-panel="0" aria-hidden="false">
+                <div class="usage-guide-icon"><i class="fas fa-house-user" aria-hidden="true"></i></div>
+                <div class="usage-guide-copy">
+                  <span class="usage-guide-kicker">TAHAP 01 · MULAI</span>
+                  <h3>Mengenal halaman utama</h3>
+                  <p>Halaman utama memperkenalkan JEJAK TUMBUH dan menyediakan alur panduan serta akses cepat menuju formulir autentikasi.</p>
+                  <div class="usage-guide-tip"><i class="fas fa-lightbulb" aria-hidden="true"></i><span>Klik nomor tahap atau tombol Sebelumnya/Selanjutnya untuk menelusuri langkah dengan nyaman.</span></div>
+                </div>
+              </article>
+              <article class="usage-guide-panel" data-guide-panel="1" aria-hidden="true">
+                <div class="usage-guide-icon"><i class="fas fa-right-to-bracket" aria-hidden="true"></i></div>
+                <div class="usage-guide-copy">
+                  <span class="usage-guide-kicker">TAHAP 02 · AKUN</span>
+                  <h3>Masuk ke akun</h3>
+                  <p>Pada bagian autentikasi, buka tab <strong>Masuk</strong>, masukkan username atau alamat email dan kata sandi, lalu klik <strong>Masuk ke Dashboard</strong>.</p>
+                  <div class="usage-guide-tip"><i class="fas fa-lock" aria-hidden="true"></i><span>Tersedia pula kartu akun demo untuk simulasi langsung tiga peran.</span></div>
+                </div>
+              </article>
+              <article class="usage-guide-panel" data-guide-panel="2" aria-hidden="true">
+                <div class="usage-guide-icon"><i class="fas fa-user-plus" aria-hidden="true"></i></div>
+                <div class="usage-guide-copy">
+                  <span class="usage-guide-kicker">TAHAP 03 · AKUN BARU</span>
+                  <h3>Registrasi pengguna baru</h3>
+                  <p>Pilih tab <strong>Daftar Baru</strong>, tentukan peran Ibu Hamil atau Orang Tua Balita, dan lengkapi biodata. Akun Kader dikelola oleh pengelola Posyandu.</p>
+                  <div class="usage-guide-tip"><i class="fas fa-clipboard-check" aria-hidden="true"></i><span>Pastikan alamat, RT, RW, dan dusun terisi lengkap sebelum mengirim.</span></div>
+                </div>
+              </article>
+              <article class="usage-guide-panel" data-guide-panel="3" aria-hidden="true">
+                <div class="usage-guide-icon"><i class="fas fa-table-columns" aria-hidden="true"></i></div>
+                <div class="usage-guide-copy">
+                  <span class="usage-guide-kicker">TAHAP 04 · DASHBOARD</span>
+                  <h3>Kenali dashboard Anda</h3>
+                  <p>Setelah masuk, aplikasi mengarahkan Anda ke dashboard sesuai peran dengan menu sidebar yang ringkas dan responsif.</p>
+                  <div class="usage-guide-tip"><i class="fas fa-compass" aria-hidden="true"></i><span>Pada layar smartphone, menu dapat dibuka melalui tombol garis tiga di pojok kiri atas.</span></div>
+                </div>
+              </article>
+              <article class="usage-guide-panel" data-guide-panel="4" aria-hidden="true">
+                <div class="usage-guide-icon"><i class="fas fa-stethoscope" aria-hidden="true"></i></div>
+                <div class="usage-guide-copy">
+                  <span class="usage-guide-kicker">TAHAP 05 · LAYANAN</span>
+                  <h3>Gunakan fitur pemeriksaan &amp; edukasi</h3>
+                  <p>Kader mencatat pemeriksaan balita dan ibu hamil serta mengekspor laporan; Orang Tua dan Ibu Hamil memantau grafik kesehatan serta membaca materi edukasi.</p>
+                  <div class="usage-guide-tip"><i class="fas fa-hand-pointer" aria-hidden="true"></i><span>Kalkulasi Z-Score WHO dan skrining risiko muncul langsung saat input data.</span></div>
+                </div>
+              </article>
+              <article class="usage-guide-panel" data-guide-panel="5" aria-hidden="true">
+                <div class="usage-guide-icon"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></div>
+                <div class="usage-guide-copy">
+                  <span class="usage-guide-kicker">TAHAP 06 · PEMANTAUAN</span>
+                  <h3>Pantau riwayat dan jadwal kunjungan</h3>
+                  <p>Setiap pemeriksaan tersimpan dengan tanggal kunjungan berikutnya yang otomatis tampil di menu Kalender Posyandu.</p>
+                  <div class="usage-guide-tip"><i class="fas fa-circle-info" aria-hidden="true"></i><span>Seluruh data tersinkronisasi dari database tanpa data rekaan.</span></div>
+                </div>
+              </article>
+            </div>
+
+            <div class="usage-guide-controls">
+              <button type="button" class="btn btn-secondary" id="usage-guide-prev" disabled>
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                <span>Sebelumnya</span>
+              </button>
+              <button type="button" class="btn btn-primary" id="usage-guide-next">
+                <span>Selanjutnya</span>
+                <i class="fas fa-arrow-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         7. PUSAT EDUKASI KESEHATAN (RINGKASAN MATERI)
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="landing-section reveal-on-scroll" id="pusat-edukasi">
+      <div class="section-header-center">
+        <span class="badge badge-mocha">Literasi Kesehatan Keluarga</span>
+        <h2 class="section-heading-lg">Pusat Edukasi Posyandu</h2>
+        <p class="section-subheading">Materi praktis berbasis pedoman Kemenkes RI dan WHO untuk mendampingi 1.000 Hari Pertama Kehidupan.</p>
+      </div>
+
+      <div class="edu-preview-grid">
+        <article class="edu-preview-card">
+          <div class="edu-preview-badge">1.000 HPK</div>
+          <h3>Pencegahan Stunting</h3>
+          <p>Pantau panjang dan berat badan rutin tiap bulan serta pastikan kecukupan protein hewani sejak MP-ASI.</p>
+        </article>
+        <article class="edu-preview-card">
+          <div class="edu-preview-badge">Nutrisi Bayi</div>
+          <h3>ASI Eksklusif &amp; MP-ASI</h3>
+          <p>Panduan tekstur, porsi, dan frekuensi makan bertahap untuk bayi usia 0–24 bulan sesuai rekomendasi IDAI.</p>
+        </article>
+        <article class="edu-preview-card">
+          <div class="edu-preview-badge">Ibu Hamil</div>
+          <h3>Pemeriksaan ANC 10T</h3>
+          <p>Pemeriksaan rutin minimal 6 kali selama kehamilan serta konsumsi 90 tablet tambah darah untuk mencegah anemia.</p>
+        </article>
+        <article class="edu-preview-card">
+          <div class="edu-preview-badge">Imunisasi</div>
+          <h3>Imunisasi Dasar Lengkap</h3>
+          <p>Jadwal imunisasi HB-0, BCG, Polio, DPT-HB-Hib, PCV, hingga Campak-Rubella yang tersedia di Posyandu &amp; Puskesmas.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         8. AUTENTIKASI, AKUN DEMO, INFORMASI PENUTUP & FOOTER
+    ═══════════════════════════════════════════════════════════ -->
+    <section class="landing-section landing-card landing-step active" id="step-3">
+      <div class="guide-header" style="margin-bottom:24px;">
+        <span class="badge badge-mocha" style="margin-bottom:8px;">Akses Sistem</span>
+        <h2 class="guide-title" style="font-size:1.75rem;">Masuk atau Daftarkan Akun Posyandu</h2>
+        <p class="guide-desc">Gunakan akun terdaftar Anda, daftarkan akun baru, atau coba langsung menggunakan akun demo 1-klik.</p>
+      </div>
+
+      <div class="auth-wrapper">
+        <!-- Kiri: Form Login & Register Tabs -->
+        <div class="auth-form-card">
+          <div class="auth-tabs">
+            <div class="auth-tab active" id="tab-btn-login" onclick="switchAuthTab('login')">
+              <i class="fas fa-lock" style="margin-right: 6px;"></i> Masuk (Login)
+            </div>
+            <div class="auth-tab" id="tab-btn-reg" onclick="switchAuthTab('reg')">
+              <i class="fas fa-user-plus" style="margin-right: 6px;"></i> Daftar Baru
+            </div>
+          </div>
+
+          <!-- Form Login -->
+          <form id="form-login" action="{{ url_for('auth.login') }}" method="POST">
+            <div class="form-group">
+              <label class="form-label" for="login-email">Username atau Alamat Email</label>
+              <input type="text" class="form-control" id="login-email" name="username_or_email" placeholder="contoh: kader1 atau ort001@posyandu.id" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="login-password">Kata Sandi (Password)</label>
+              <input type="password" class="form-control" id="login-password" name="password" placeholder="Masukkan kata sandi" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="login-submit-btn" style="width: 100%; margin-top: 10px;">
+              <i class="fas fa-sign-in-alt"></i>
+              <span>Masuk ke Dashboard</span>
+            </button>
+          </form>
+
+          <!-- Form Registrasi Mandiri -->
+          <form id="form-reg" action="{{ url_for('auth.register') }}" method="POST" style="display: none;">
+            <div class="form-group">
+              <label class="form-label" for="registration-role">Daftar Sebagai Peran *</label>
+              <select class="form-select" id="registration-role" name="role" required>
+                <option value="Orang Tua Balita">Orang Tua Balita</option>
+                <option value="Ibu Hamil">Ibu Hamil</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" id="registration-name-label" for="registration-name">Nama Orang Tua *</label>
+              <input type="text" class="form-control" id="registration-name" name="nama" placeholder="Nama orang tua" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="registration-email">Alamat Email *</label>
+              <input type="email" class="form-control" id="registration-email" name="email" placeholder="contoh: siti@email.com" required>
+            </div>
+
+            <fieldset class="form-role-fields" id="registration-fields-ortu">
+              <legend class="form-label">Biodata Balita</legend>
+              <div class="form-group">
+                <label class="form-label" for="registration-child-name">Nama Balita *</label>
+                <input type="text" class="form-control" id="registration-child-name" name="nama_balita" placeholder="Nama lengkap balita" required>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="registration-child-dob">Tanggal Lahir *</label>
+                  <input type="date" class="form-control" id="registration-child-dob" name="tanggal_lahir" max="{{ today_iso }}" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="registration-child-sex">Jenis Kelamin *</label>
+                  <select class="form-select" id="registration-child-sex" name="jenis_kelamin" required>
+                    <option value="">Pilih</option>
+                    <option value="Laki-laki">Laki-laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="form-role-fields" id="registration-fields-ibu" hidden disabled>
+              <legend class="form-label">Biodata Ibu Hamil</legend>
+              <div class="form-group">
+                <label class="form-label" for="registration-companion">Nama Suami atau Pendamping *</label>
+                <input type="text" class="form-control" id="registration-companion" name="nama_suami" placeholder="Nama suami atau pendamping" required>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" for="registration-age">Usia Ibu (tahun) *</label>
+                  <input type="number" class="form-control" id="registration-age" name="usia_ibu_tahun" min="10" max="60" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="registration-pregnancy">Usia Kandungan (minggu) *</label>
+                  <input type="number" class="form-control" id="registration-pregnancy" name="usia_kehamilan_minggu" min="1" max="45" required>
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="form-group">
+              <label class="form-label" for="registration-address">Alamat *</label>
+              <input type="text" class="form-control" id="registration-address" name="alamat" placeholder="Nama jalan atau nomor rumah" required>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="registration-rt">RT *</label>
+                <input type="text" class="form-control" id="registration-rt" name="rt" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="registration-rw">RW *</label>
+                <input type="text" class="form-control" id="registration-rw" name="rw" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="registration-dusun">Dusun *</label>
+              <input type="text" class="form-control" id="registration-dusun" name="alamat_dusun" required>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="registration-pw">Password *</label>
+                <input type="password" class="form-control" id="registration-pw" name="password" placeholder="Min. 6 karakter" required minlength="6">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="registration-pw-confirm">Konfirmasi Password *</label>
+                <input type="password" class="form-control" id="registration-pw-confirm" name="password_confirm" placeholder="Ulangi password" required minlength="6">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">
+              <i class="fas fa-check-circle"></i>
+              <span>Daftarkan Akun Sekarang</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Kanan: Akun Demo 1-Klik -->
+        <div class="demo-accounts-box">
+          <div class="demo-title">
+            <i class="fas fa-id-badge" style="color: var(--mocha);"></i>
+            <span>Akun Demo Cepat (Untuk Penguji)</span>
+          </div>
+          <p class="demo-desc">
+            Klik salah satu akun berikut untuk langsung mengisi formulir dan masuk ke dashboard sesuai peran.
+          </p>
+
+          <div class="demo-cards-list">
+            <div class="demo-card-item" onclick="fillDemoAccount('kader1', 'kader123', true)">
+              <div class="demo-actor-info">
+                <div class="demo-actor-avatar kader"><i class="fas fa-user-nurse"></i></div>
+                <div class="demo-actor-meta">
+                  <div class="name">Kader Citra Wijaya</div>
+                  <div class="cred">user: <code>kader1</code> | pass: <code>kader123</code></div>
+                </div>
+              </div>
+              <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
+            </div>
+
+            <div class="demo-card-item" onclick="fillDemoAccount('ort001', 'demo123', true)">
+              <div class="demo-actor-info">
+                <div class="demo-actor-avatar ortu"><i class="fas fa-baby"></i></div>
+                <div class="demo-actor-meta">
+                  <div class="name">Dewi Kusuma (Ibu Balita)</div>
+                  <div class="cred">user: <code>ort001</code> | pass: <code>demo123</code></div>
+                </div>
+              </div>
+              <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
+            </div>
+
+            <div class="demo-card-item" onclick="fillDemoAccount('ibu001', 'demo123', true)">
+              <div class="demo-actor-info">
+                <div class="demo-actor-avatar ibu"><i class="fas fa-female"></i></div>
+                <div class="demo-actor-meta">
+                  <div class="name">Rina Setiawan (Ibu Hamil)</div>
+                  <div class="cred">user: <code>ibu001</code> | pass: <code>demo123</code></div>
+                </div>
+              </div>
+              <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
+            </div>
+          </div>
+
+          <div class="demo-footer-note">
+            <i class="fas fa-shield-alt"></i> Terhubung dengan standar pertumbuhan WHO &amp; Kemenkes RI.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Informasi Penutup CTA -->
+    <section class="landing-closing-banner reveal-on-scroll">
+      <div>
+        <h2>Siap Mendigitalisasi Layanan Posyandu di Wilayah Anda?</h2>
+        <p>Mulai pencatatan terstruktur untuk kesehatan ibu dan tumbuh kembang balita yang lebih terjaga.</p>
+      </div>
+      <div class="closing-cta-actions">
+        <button type="button" class="btn btn-primary" onclick="goToStep(3)">Masuk ke Sistem</button>
+        <a href="{{ url_for('auth.panduan_view') }}" class="btn btn-secondary">Baca Panduan</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    <div class="landing-footer-inner">
+      <div>
+        <div class="footer-brand">JEJAK TUMBUH — Posyandu Digital</div>
+        <p>Sistem informasi pelayanan Posyandu untuk pemantauan balita standar WHO dan kesehatan maternal Kemenkes RI.</p>
+      </div>
+      <div>
+        <div class="footer-col-title">Navigasi</div>
+        <ul>
+          <li><a href="#step-1">Beranda</a></li>
+          <li><a href="#pengguna">Pengguna Utama</a></li>
+          <li><a href="#manfaat">Manfaat</a></li>
+          <li><a href="{{ url_for('auth.panduan_view') }}">Panduan Penggunaan</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">Layanan</div>
+        <ul>
+          <li><a href="#preview-dashboard">Pratinjau Dashboard</a></li>
+          <li><a href="#pusat-edukasi">Pusat Edukasi</a></li>
+          <li><a href="#step-3">Masuk &amp; Registrasi</a></li>
+        </ul>
       </div>
     </div>
-
-    <!-- Main Card Container -->
-    <div class="landing-card">
-
-      <!-- Flash Notification Messages -->
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <script id="server-flash-data" type="application/json">{{ messages|tojson }}</script>
-        {% endif %}
-      {% endwith %}
-
-      <!-- ═══════════════════════════════════════════════════════
-           HALAMAN 1 — WELCOME & PENGENALAN
-      ═══════════════════════════════════════════════════════ -->
-      <section class="landing-step active" id="step-1">
-        <div class="welcome-hero">
-          <div class="welcome-left">
-            <div class="welcome-logo-box">
-              <img src="{{ url_for('static', filename='img/logo.jpeg') }}" alt="Logo JEJAK TUMBUH" class="welcome-logo-img" onerror="this.src='https://raw.githubusercontent.com/adindaadeliafutri6-gif/Posyandu-Digital/main/JEJAK%20TUMBUH.jpeg'">
-              <div>
-                <div class="welcome-app-name">JEJAK TUMBUH</div>
-                <div class="welcome-tagline">Posyandu Digital Terintegrasi</div>
-              </div>
-            </div>
-
-            <h1 class="welcome-title">
-              Pantau Tumbuh Kembang, <br>
-              <span class="welcome-title-gradient">Wujudkan Generasi Sehat.</span>
-            </h1>
-
-            <p class="welcome-desc">
-              Selamat datang di <strong>JEJAK TUMBUH</strong> — platform digital modern layanan Posyandu untuk pencatatan antropometri balita standar WHO, pemantauan kesehatan ibu hamil Kemenkes RI, serta pelaporan otomatis yang akurat dan transparan.
-            </p>
-
-            <div class="welcome-features-list">
-              <div class="welcome-feature-item">
-                <i class="fas fa-check-circle"></i>
-                <span>Standar Antropometri WHO & Kurva Pertumbuhan KMS Digital</span>
-              </div>
-              <div class="welcome-feature-item">
-                <i class="fas fa-check-circle"></i>
-                <span>Skrining Dini Risiko Ibu Hamil & Buku KIA Terintegrasi</span>
-              </div>
-              <div class="welcome-feature-item">
-                <i class="fas fa-check-circle"></i>
-                <span>Rekapitulasi Laporan Otomatis Siap Ekspor PDF dan Excel</span>
-              </div>
-            </div>
-
-            <div class="landing-nav-btns" style="border-top: none; padding-top: 0;">
-              <div></div>
-              <button class="btn btn-primary" onclick="goToStep(2)">
-                <span>Pelajari Cara Penggunaan</span>
-                <i class="fas fa-arrow-right"></i>
-              </button>
-            </div>
-          </div>
-
-          <div class="welcome-right">
-            <div class="welcome-illustration">
-              <div class="posyandu-art-box">
-                {{ posyandu_art|safe }}
-              </div>
-              <div class="art-caption">Layanan Posyandu Masa Depan</div>
-              <div class="art-sub">Aman, Terstruktur, Terhubung dengan Database</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════
-           HALAMAN 2 — TATA CARA PENGGUNAAN & TIGA AKTOR
-      ═══════════════════════════════════════════════════════ -->
-      <section class="landing-step" id="step-2">
-        <div class="guide-header">
-          <span class="badge badge-mocha" style="margin-bottom: 10px;">Panduan Terpadu</span>
-          <h2 class="guide-title">Tiga Aktor & Alur Penggunaan</h2>
-          <p class="guide-desc">
-            Aplikasi didesain secara spesifik untuk memfasilitasi kolaborasi tiga peran utama di lingkungan Posyandu.
-          </p>
-        </div>
-
-        <!-- Kartu 3 Aktor -->
-        <div class="actors-grid">
-          <!-- Aktor 1: Kader Posyandu -->
-          <div class="actor-card kader">
-            <div class="actor-icon-bubble">
-              <i class="fas fa-user-nurse"></i>
-            </div>
-            <span class="actor-tag">Aktor 1</span>
-            <h3>Kader Posyandu</h3>
-            <p>
-              Mencatat data penimbangan balita, pemeriksaan ANC ibu hamil, memantau risiko stunting & KEK, serta menghasilkan laporan bulanan otomatis.
-            </p>
-            <div style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">
-              Akses: Full Dashboard, Entry Pemeriksaan, Ekspor Laporan
-            </div>
-          </div>
-
-          <!-- Aktor 2: Orang Tua Balita -->
-          <div class="actor-card ortu">
-            <div class="actor-icon-bubble">
-              <i class="fas fa-baby"></i>
-            </div>
-            <span class="actor-tag">Aktor 2</span>
-            <h3>Orang Tua Balita</h3>
-            <p>
-              Memantau riwayat berat badan, tinggi badan, kurva Z-score WHO, status gizi balita secara real-time, serta edukasi jadwal imunisasi & MP-ASI.
-            </p>
-            <div style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">
-              Akses: Buku KMS Digital, Riwayat Timbang, Edukasi Gizi
-            </div>
-          </div>
-
-          <!-- Aktor 3: Ibu Hamil -->
-          <div class="actor-card ibu">
-            <div class="actor-icon-bubble">
-              <i class="fas fa-female"></i>
-            </div>
-            <span class="actor-tag">Aktor 3</span>
-            <h3>Ibu Hamil</h3>
-            <p>
-              Melihat perkembangan usia kehamilan, riwayat tekanan darah, LILA, kadar Hb, taksiran persalinan (HPL), dan deteksi dini faktor risiko.
-            </p>
-            <div style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;">
-              Akses: Buku KIA Digital, Jadwal Kontrol, Tips Kehamilan
-            </div>
-          </div>
-        </div>
-
-        <!-- 4 Langkah Penggunaan -->
-        <div class="feature-steps-box">
-          <div style="text-align: center; font-size: 0.85rem; font-weight: 800; color: var(--dark-brown); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px;">
-            Alur Kerja Pemeriksaan Posyandu
-          </div>
-          <div class="steps-list">
-            <div class="step-item">
-              <div class="step-num">1</div>
-              <div class="step-text">Masuk / Pilih Akun</div>
-            </div>
-            <div class="step-item">
-              <div class="step-num">2</div>
-              <div class="step-text">Pengukuran & Form</div>
-            </div>
-            <div class="step-item">
-              <div class="step-num">3</div>
-              <div class="step-text">Kalkulasi Otomatis</div>
-            </div>
-            <div class="step-item">
-              <div class="step-num">4</div>
-              <div class="step-text">Laporan & KMS</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Navigasi -->
-        <div class="landing-nav-btns">
-          <button class="btn btn-secondary" onclick="goToStep(1)">
-            <i class="fas fa-arrow-left"></i>
-            <span>Kembali</span>
-          </button>
-          <button class="btn btn-primary" onclick="goToStep(3)">
-            <span>Lanjut ke Autentikasi</span>
-            <i class="fas fa-arrow-right"></i>
-          </button>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════
-           HALAMAN 3 — LOGIN, REGISTRASI & AKUN DEMO
-      ═══════════════════════════════════════════════════════ -->
-      <section class="landing-step" id="step-3">
-        <div class="auth-wrapper">
-          <!-- Kiri: Form Login & Register Tabs -->
-          <div class="auth-form-card">
-            <div class="auth-tabs">
-              <div class="auth-tab active" id="tab-btn-login" onclick="switchAuthTab('login')">
-                <i class="fas fa-lock" style="margin-right: 6px;"></i> Masuk (Login)
-              </div>
-              <div class="auth-tab" id="tab-btn-reg" onclick="switchAuthTab('reg')">
-                <i class="fas fa-user-plus" style="margin-right: 6px;"></i> Daftar Baru
-              </div>
-            </div>
-
-            <!-- Form Login -->
-            <form id="form-login" action="{{ url_for('login') }}" method="POST">
-              <div class="form-group">
-                <label class="form-label" for="login-email">Username atau Alamat Email</label>
-                <input type="text" class="form-control" id="login-email" name="username_or_email" placeholder="contoh: kader1 atau ort001@posyandu.id" required>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" for="login-password">Kata Sandi (Password)</label>
-                <input type="password" class="form-control" id="login-password" name="password" placeholder="Masukkan kata sandi" required>
-              </div>
-
-              <button type="submit" class="btn btn-primary" id="login-submit-btn" style="width: 100%; margin-top: 10px;">
-                <i class="fas fa-sign-in-alt"></i>
-                <span>Masuk ke Dashboard</span>
-              </button>
-            </form>
-
-            <!-- Form Registrasi Mandiri -->
-            <form id="form-reg" action="{{ url_for('register') }}" method="POST" style="display: none;">
-              <div class="form-group">
-                <label class="form-label">Daftar Sebagai Peran *</label>
-                <select class="form-select" id="registration-role" name="role" required>
-                  <option value="Orang Tua Balita">Orang Tua Balita</option>
-                  <option value="Ibu Hamil">Ibu Hamil</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label" id="registration-name-label" for="registration-name">Nama Orang Tua *</label>
-                <input type="text" class="form-control" id="registration-name" name="nama" placeholder="Nama orang tua" required>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Alamat Email *</label>
-                <input type="email" class="form-control" name="email" placeholder="contoh: siti@email.com" required>
-              </div>
-
-              <fieldset class="form-role-fields" id="registration-fields-ortu">
-                <legend class="form-label">Biodata Balita</legend>
-                <div class="form-group">
-                  <label class="form-label" for="registration-child-name">Nama Balita *</label>
-                  <input type="text" class="form-control" id="registration-child-name" name="nama_balita" placeholder="Nama lengkap balita" required>
-                </div>
-                <div class="form-row">
-                  <div class="form-group">
-                    <label class="form-label" for="registration-child-dob">Tanggal Lahir *</label>
-                    <input type="date" class="form-control" id="registration-child-dob" name="tanggal_lahir" max="{{ today_iso }}" required>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" for="registration-child-sex">Jenis Kelamin *</label>
-                    <select class="form-select" id="registration-child-sex" name="jenis_kelamin" required>
-                      <option value="">Pilih</option>
-                      <option value="Laki-laki">Laki-laki</option>
-                      <option value="Perempuan">Perempuan</option>
-                    </select>
-                  </div>
-                </div>
-              </fieldset>
-
-              <fieldset class="form-role-fields" id="registration-fields-ibu" hidden disabled>
-                <legend class="form-label">Biodata Ibu Hamil</legend>
-                <div class="form-group">
-                  <label class="form-label" for="registration-companion">Nama Suami atau Pendamping *</label>
-                  <input type="text" class="form-control" id="registration-companion" name="nama_suami" placeholder="Nama suami atau pendamping" required>
-                </div>
-                <div class="form-row">
-                  <div class="form-group">
-                    <label class="form-label" for="registration-age">Usia Ibu (tahun) *</label>
-                    <input type="number" class="form-control" id="registration-age" name="usia_ibu_tahun" min="10" max="60" required>
-                  </div>
-                  <div class="form-group">
-                    <label class="form-label" for="registration-pregnancy">Usia Kandungan (minggu) *</label>
-                    <input type="number" class="form-control" id="registration-pregnancy" name="usia_kehamilan_minggu" min="1" max="45" required>
-                  </div>
-                </div>
-              </fieldset>
-
-              <div class="form-group">
-                <label class="form-label" for="registration-address">Alamat *</label>
-                <input type="text" class="form-control" id="registration-address" name="alamat" placeholder="Nama jalan atau nomor rumah" required>
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label" for="registration-rt">RT *</label>
-                  <input type="text" class="form-control" id="registration-rt" name="rt" required>
-                </div>
-                <div class="form-group">
-                  <label class="form-label" for="registration-rw">RW *</label>
-                  <input type="text" class="form-control" id="registration-rw" name="rw" required>
-                </div>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="registration-dusun">Dusun *</label>
-                <input type="text" class="form-control" id="registration-dusun" name="alamat_dusun" required>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label">Password *</label>
-                  <input type="password" class="form-control" name="password" placeholder="Min. 6 karakter" required minlength="6">
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Konfirmasi Password *</label>
-                  <input type="password" class="form-control" name="password_confirm" placeholder="Ulangi password" required minlength="6">
-                </div>
-              </div>
-
-              <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">
-                <i class="fas fa-check-circle"></i>
-                <span>Daftarkan Akun Sekarang</span>
-              </button>
-            </form>
-          </div>
-
-          <!-- Kanan: Akun Demo 1-Klik untuk Dosen -->
-          <div class="demo-accounts-box">
-            <div class="demo-title">
-              <i class="fas fa-id-badge" style="color: var(--mocha);"></i>
-              <span>Akun Demo Cepat (Untuk Dosen)</span>
-            </div>
-            <p class="demo-desc">
-              Klik salah satu akun di bawah ini untuk langsung mengisi formulir dan masuk ke dashboard masing-masing aktor tanpa perlu registrasi manual.
-            </p>
-
-            <div class="demo-cards-list">
-              <!-- Demo 1: Kader Posyandu -->
-              <div class="demo-card-item" onclick="fillDemoAccount('kader1', 'kader123', true)">
-                <div class="demo-actor-info">
-                  <div class="demo-actor-avatar kader">
-                    <i class="fas fa-user-nurse"></i>
-                  </div>
-                  <div class="demo-actor-meta">
-                    <div class="name">Kader Citra Wijaya</div>
-                    <div class="cred">user: <code>kader1</code> | pass: <code>kader123</code></div>
-                  </div>
-                </div>
-                <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
-              </div>
-
-              <!-- Demo 2: Orang Tua Balita -->
-              <div class="demo-card-item" onclick="fillDemoAccount('ort001', 'demo123', true)">
-                <div class="demo-actor-info">
-                  <div class="demo-actor-avatar ortu">
-                    <i class="fas fa-baby"></i>
-                  </div>
-                  <div class="demo-actor-meta">
-                    <div class="name">Dewi Kusuma (Ibu Balita)</div>
-                    <div class="cred">user: <code>ort001</code> | pass: <code>demo123</code></div>
-                  </div>
-                </div>
-                <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
-              </div>
-
-              <!-- Demo 3: Ibu Hamil -->
-              <div class="demo-card-item" onclick="fillDemoAccount('ibu001', 'demo123', true)">
-                <div class="demo-actor-info">
-                  <div class="demo-actor-avatar ibu">
-                    <i class="fas fa-female"></i>
-                  </div>
-                  <div class="demo-actor-meta">
-                    <div class="name">Rina Setiawan (Ibu Hamil)</div>
-                    <div class="cred">user: <code>ibu001</code> | pass: <code>demo123</code></div>
-                  </div>
-                </div>
-                <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
-              </div>
-            </div>
-
-            <div style="margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border); font-size: 0.74rem; color: var(--text-muted); text-align: center;">
-              <i class="fas fa-shield-alt"></i> Data terhubung langsung dengan Database & Standar WHO.
-            </div>
-          </div>
-        </div>
-
-        <!-- Navigasi Bawah -->
-        <div class="landing-nav-btns">
-          <button class="btn btn-secondary" onclick="goToStep(2)">
-            <i class="fas fa-arrow-left"></i>
-            <span>Kembali ke Panduan</span>
-          </button>
-          <div></div>
-        </div>
-      </section>
-
-    </div>
-
-    <!-- Footer -->
-    <div style="text-align: center; margin-top: 24px; font-size: 0.78rem; color: var(--text-muted);">
+    <div class="landing-footer-bottom">
       &copy; 2026 JEJAK TUMBUH &bull; Posyandu Digital. Hak Cipta Dilindungi.
     </div>
-  </div>
+  </footer>
 
-  <!-- Script Navigation -->
   <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
   <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 </body>

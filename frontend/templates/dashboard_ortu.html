@@ -5,36 +5,53 @@
 {% block content %}
 <div class="hero-card">
   <div class="hero-text">
-    <h2>Halo, {{ session.get('user_name', 'Bunda / Ayah') }} 👶</h2>
+    <h2>Halo, {{ session.get('user_name', 'Bunda / Ayah') }}</h2>
     <p>Pantau tumbuh kembang dan grafik kesehatan buah hati Anda secara berkala sesuai standar antropometri WHO dan Kemenkes RI.</p>
   </div>
-  <div class="hero-actions">
-    <a href="{{ url_for('edukasi_view') }}" class="btn btn-secondary">
+  <div class="hero-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{{ url_for('shared.edukasi_view') }}" class="btn btn-secondary">
       <i class="fas fa-bowl-food"></i>
-      <span>Panduan MP-ASI & Gizi</span>
+      <span>Panduan MP-ASI &amp; Gizi</span>
     </a>
   </div>
 </div>
 
 {% if kids and kids | length > 0 %}
-  {% set current_kid = kids[0] %}
+  {% set active_kid = current_kid or kids[0] %}
+
+  {% if kids | length > 1 %}
+  <div class="card" style="padding: 14px 20px; margin-bottom: 18px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <span style="font-size:0.86rem; font-weight:700; color:var(--dark-brown);">Pilih Profil Balita:</span>
+      <div class="filter-pills-row">
+        {% for kid in kids %}
+          <a href="{{ url_for('peserta.ortu_dashboard', anak=kid.id_peserta) }}"
+             class="filter-pill-link {% if kid.id_peserta == active_kid.id_peserta %}active{% endif %}">
+            <i class="fas fa-child"></i> {{ kid.nama }} ({{ kid.id_peserta }})
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   <!-- Info Profil Balita -->
   <div class="card" style="background: linear-gradient(135deg, #FFFFFF 0%, #FAF7F2 100%);">
     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 16px;">
-        <div style="width: 58px; height: 58px; border-radius: 50%; background: var(--beige); color: var(--dark-brown); display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--beige); color: var(--dark-brown); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink:0;">
           <i class="fas fa-child"></i>
         </div>
         <div>
-          <h3 style="font-size: 1.35rem; font-weight: 800; color: var(--dark-brown);">{{ current_kid.nama }}</h3>
+          <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--dark-brown);">{{ active_kid.nama }}</h3>
           <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px;">
-            ID: <code>{{ current_kid.id_peserta }}</code> &bull; Jenis Kelamin: <strong>{{ current_kid.jenis_kelamin }}</strong> &bull; Dusun: {{ current_kid.alamat_dusun }}
+            ID: <code>{{ active_kid.id_peserta }}</code> &bull; Jenis Kelamin: <strong>{{ active_kid.jenis_kelamin }}</strong> &bull; Dusun: {{ active_kid.alamat_dusun or '-' }}
           </p>
         </div>
       </div>
       <div>
         <span class="badge badge-mocha" style="font-size: 0.82rem; padding: 6px 14px;">
-          Usia Saat Ini: {{ current_kid.usia_bulan }} Bulan
+          Usia Terdaftar: {{ latest_exam.usia_bulan or active_kid.usia_bulan or '-' }} Bulan
         </span>
       </div>
     </div>
@@ -45,8 +62,8 @@
     <div class="stat-card">
       <div class="stat-info">
         <div class="stat-label">Berat Badan Terkini</div>
-        <div class="stat-value">{{ latest_exam.berat_kg or '-' }} kg</div>
-        <div class="stat-desc">Z-Score: <code>{{ latest_exam.z_bb_u or '-' }}</code></div>
+        <div class="stat-value">{{ latest_exam.berat_kg ~ ' kg' if latest_exam.berat_kg else '-' }}</div>
+        <div class="stat-desc">Z-Score BB/U: <code>{{ latest_exam.z_bb_u if latest_exam.z_bb_u != '' and latest_exam.z_bb_u is defined else '-' }}</code></div>
       </div>
       <div class="stat-icon mocha"><i class="fas fa-weight-scale"></i></div>
     </div>
@@ -54,8 +71,8 @@
     <div class="stat-card">
       <div class="stat-info">
         <div class="stat-label">Tinggi Badan Terkini</div>
-        <div class="stat-value">{{ latest_exam.tinggi_cm or '-' }} cm</div>
-        <div class="stat-desc">Z-Score: <code>{{ latest_exam.z_tb_u or '-' }}</code></div>
+        <div class="stat-value">{{ latest_exam.tinggi_cm ~ ' cm' if latest_exam.tinggi_cm else '-' }}</div>
+        <div class="stat-desc">Z-Score TB/U: <code>{{ latest_exam.z_tb_u if latest_exam.z_tb_u != '' and latest_exam.z_tb_u is defined else '-' }}</code></div>
       </div>
       <div class="stat-icon green"><i class="fas fa-ruler-vertical"></i></div>
     </div>
@@ -63,10 +80,14 @@
     <div class="stat-card">
       <div class="stat-info">
         <div class="stat-label">Status Gizi (WHO)</div>
-        <div class="stat-value" style="font-size: 1.3rem; color: var(--dark-brown);">{{ latest_exam.status_gizi or 'Normal' }}</div>
+        <div class="stat-value" style="font-size: 1.2rem; color: var(--dark-brown);">{{ latest_exam.status_gizi or 'Belum Diperiksa' }}</div>
         <div class="stat-desc">
-          {% if 'Stunting' in (latest_exam.status_gizi or '') %}
+          {% if not latest_exam %}
+            <span class="badge badge-mocha">Menunggu Pemeriksaan</span>
+          {% elif 'Stunting' in (latest_exam.status_gizi or '') %}
             <span class="badge badge-red">Perlu Intervensi</span>
+          {% elif 'kurang' in (latest_exam.status_gizi or '').lower() or 'lebih' in (latest_exam.status_gizi or '').lower() %}
+            <span class="badge badge-amber">Perlu Pemantauan</span>
           {% else %}
             <span class="badge badge-green">Tumbuh Optimal</span>
           {% endif %}
@@ -78,33 +99,85 @@
     <div class="stat-card">
       <div class="stat-info">
         <div class="stat-label">Jadwal Posyandu Berikutnya</div>
-        <div class="stat-value" style="font-size: 1.15rem;">{{ latest_exam.jadwal_berikutnya or 'Bulan Depan' }}</div>
-        <div class="stat-desc"><i class="fas fa-calendar-check"></i> Rutin setiap bulan</div>
+        <div class="stat-value" style="font-size: 1.15rem;">{{ latest_exam.jadwal_berikutnya or '-' }}</div>
+        <div class="stat-desc"><i class="fas fa-calendar-check"></i> Berdasarkan pemeriksaan terakhir</div>
       </div>
       <div class="stat-icon amber"><i class="fas fa-calendar-day"></i></div>
     </div>
   </div>
 
-  <!-- Kurva Pertumbuhan Z-Score & KMS (Plotly Interactive) -->
+  <!-- Kurva Pertumbuhan Z-Score & KMS -->
   <div class="card">
     <div class="card-header">
       <div>
         <div class="card-title">
           <i class="fas fa-chart-line"></i>
-          <span>Grafik Pertumbuhan KMS Digital & Standar WHO</span>
+          <span>Grafik Pertumbuhan KMS Digital &amp; Standar WHO</span>
         </div>
-        <div class="card-subtitle">Titik pertumbuhan {{ current_kid.nama }} dibandingkan dengan kurva rujukan WHO</div>
+        <div class="card-subtitle">Titik pertumbuhan {{ active_kid.nama }} dibandingkan pita rentang rujukan WHO (-2 SD s/d +2 SD)</div>
       </div>
     </div>
-    <div id="chartKMSBalita" style="width: 100%; height: 380px;"></div>
+    <div class="form-row" style="align-items:end; gap:12px; margin: 0 0 12px;">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" for="kmsMetric">Indikator grafik</label>
+        <select class="form-select" id="kmsMetric">
+          <option value="weight">Berat badan menurut umur (kg)</option>
+          <option value="height">Panjang/tinggi badan menurut umur (cm)</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" for="kmsPeriod">Periode riwayat</label>
+        <select class="form-select" id="kmsPeriod">
+          <option value="all">Semua pemeriksaan</option>
+          <option value="12">12 bulan terakhir</option>
+          <option value="6">6 bulan terakhir</option>
+          <option value="3">3 bulan terakhir</option>
+        </select>
+      </div>
+    </div>
+    <div id="chartKMSBalita" style="width: 100%; height: 370px;"></div>
+    <div class="card" style="margin:12px 0 0; background:var(--card-subtle);">
+      <div class="card-title" style="font-size:.95rem;"><i class="fas fa-lightbulb"></i> Cara membaca grafik</div>
+      <p style="color:var(--text-secondary);font-size:.84rem;line-height:1.6;margin:8px 0;">Pita hijau lembut menunjukkan rentang acuan normal WHO (-2 SD hingga +2 SD). Titik cokelat tua menunjukkan hasil pengukuran anak pada tiap kunjungan.</p>
+      <p id="kmsInterpretation" role="status" aria-live="polite" style="color:var(--dark-brown);font-size:.88rem;line-height:1.6;margin:0;"></p>
+    </div>
   </div>
+
+  {% if saran_pertumbuhan %}
+  <div class="card" style="border-left: 4px solid {{ saran_pertumbuhan.warna_status }};">
+    <div class="card-header">
+      <div>
+        <div class="card-title"><i class="fas fa-seedling"></i><span>Rekomendasi Gizi &amp; Stimulasi Usia</span></div>
+        <div class="card-subtitle">{{ saran_pertumbuhan.fase_usia }}</div>
+      </div>
+      <span class="badge badge-mocha">{{ saran_pertumbuhan.status_badge }}</span>
+    </div>
+    <p style="font-size:0.9rem; line-height:1.6; margin-bottom:12px;">{{ saran_pertumbuhan.analisis }}</p>
+    <div class="split-2col-grid" style="margin-bottom:12px;">
+      <div style="background:var(--card-subtle); padding:14px; border-radius:var(--radius-md); border:1px solid var(--border-light);">
+        <strong style="font-size:0.84rem; color:var(--dark-brown);">Panduan Makan &amp; Tekstur</strong>
+        <p style="font-size:0.83rem; margin-top:6px;">{{ saran_pertumbuhan.rekomendasi_makan }}</p>
+        <p style="font-size:0.78rem; margin-top:6px; color:var(--mocha-dark);"><strong>Tekstur:</strong> {{ saran_pertumbuhan.tekstur_tips }}</p>
+      </div>
+      <div style="background:var(--card-subtle); padding:14px; border-radius:var(--radius-md); border:1px solid var(--border-light);">
+        <strong style="font-size:0.84rem; color:var(--dark-brown);">Saran Tindak Lanjut</strong>
+        <ul style="font-size:0.82rem; padding-left:18px; margin-top:6px; line-height:1.6; color:var(--text-secondary);">
+          {% for act in saran_pertumbuhan.tindakan %}
+            <li>{{ act }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">{{ saran_pertumbuhan.catatan_kesehatan }}</p>
+  </div>
+  {% endif %}
 
   <!-- Riwayat Penimbangan Lengkap -->
   <div class="card">
     <div class="card-header">
       <div class="card-title">
         <i class="fas fa-clock-rotate-left"></i>
-        <span>Riwayat Penimbangan & Pemeriksaan Posyandu</span>
+        <span>Riwayat Penimbangan &amp; Pemeriksaan Posyandu</span>
       </div>
     </div>
     <div class="table-responsive">
@@ -133,12 +206,13 @@
             <td><code>{{ r.z_bb_u }}</code></td>
             <td><code>{{ r.z_tb_u }}</code></td>
             <td>
-              {% if 'Stunting' in r.status_gizi or 'Sangat' in r.status_gizi %}
-                <span class="badge badge-red">{{ r.status_gizi }}</span>
-              {% elif 'kurang' in r.status_gizi.lower() %}
-                <span class="badge badge-amber">{{ r.status_gizi }}</span>
+              {% set sg = r.status_gizi or 'Normal' %}
+              {% if 'Stunting' in sg or 'Sangat' in sg %}
+                <span class="badge badge-red">{{ sg }}</span>
+              {% elif 'kurang' in sg.lower() or 'lebih' in sg.lower() %}
+                <span class="badge badge-amber">{{ sg }}</span>
               {% else %}
-                <span class="badge badge-green">{{ r.status_gizi }}</span>
+                <span class="badge badge-green">{{ sg }}</span>
               {% endif %}
             </td>
             <td>{{ r.vitamin_a or '-' }}</td>
@@ -173,56 +247,89 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var chartData = {{ chart_kms_data | tojson }};
-  
-  var traces = [
-    // WHO Lines
-    {
-      x: chartData.ages,
-      y: chartData.minus_2sd,
-      type: 'scatter',
-      mode: 'lines',
-      name: '-2 SD (Batas Bawah Normal)',
-      line: { color: '#E74C3C', dash: 'dot', width: 2 }
-    },
-    {
-      x: chartData.ages,
-      y: chartData.median,
-      type: 'scatter',
-      mode: 'lines',
-      name: 'Median WHO (Ideal)',
-      line: { color: '#2E7D32', width: 2.5 }
-    },
-    {
-      x: chartData.ages,
-      y: chartData.plus_2sd,
-      type: 'scatter',
-      mode: 'lines',
-      name: '+2 SD (Batas Atas Normal)',
-      line: { color: '#D97706', dash: 'dot', width: 2 }
-    },
-    // Child Growth Points
-    {
-      x: chartData.child_ages,
-      y: chartData.child_weights,
-      type: 'scatter',
-      mode: 'lines+markers',
-      name: 'Pertumbuhan Anak',
-      marker: { size: 10, color: '#46372E', symbol: 'circle' },
-      line: { color: '#A68A76', width: 3 }
+  var metricInput = document.getElementById('kmsMetric');
+  var periodInput = document.getElementById('kmsPeriod');
+  var insight = document.getElementById('kmsInterpretation');
+  var fmt = function (value) { return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(value); };
+  var dateFmt = function (value) { return new Date(value + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
+
+  function drawKmsChart() {
+    var metric = metricInput.value;
+    var isWeight = metric === 'weight';
+    var period = periodInput.value;
+    var reference = chartData.references[metric];
+    var now = new Date();
+    var rows = chartData.records.filter(function (row) {
+      if (row.age === null || row[metric] === null) return false;
+      if (period === 'all') return true;
+      var cutoff = new Date(now);
+      cutoff.setMonth(cutoff.getMonth() - Number(period));
+      return new Date(row.date + 'T12:00:00') >= cutoff;
+    });
+    var unit = isWeight ? 'kg' : 'cm';
+    var traces = [
+      {
+        x: reference.ages, y: reference.minus_2sd, type: 'scatter', mode: 'lines',
+        name: '-2 SD WHO', line: { color: '#C86D5E', dash: 'dot', width: 1.8 }
+      },
+      {
+        x: reference.ages, y: reference.plus_2sd, type: 'scatter', mode: 'lines',
+        name: '+2 SD WHO (Rentang Normal)', fill: 'tonexty',
+        fillcolor: 'rgba(107, 144, 120, 0.11)',
+        line: { color: '#D99B66', dash: 'dot', width: 1.8 }
+      },
+      {
+        x: reference.ages, y: reference.median, type: 'scatter', mode: 'lines',
+        name: 'Median WHO', line: { color: '#6B9078', width: 2.4 }
+      },
+      {
+        x: rows.map(function (r) { return r.age; }),
+        y: rows.map(function (r) { return r[metric]; }),
+        type: 'scatter', mode: 'lines+markers', name: 'Hasil pemeriksaan',
+        marker: { size: 9, color: '#46372E', line: { color: '#FFFFFF', width: 2 } },
+        line: { color: '#A68A76', width: 3 },
+        customdata: rows.map(function (r) { return [dateFmt(r.date), isWeight ? r.z_weight : r.z_height, r.status]; }),
+        hovertemplate: '<b>Usia %{x} bln</b> (%{customdata[0]})<br>Nilai: %{y} ' + unit + '<br>Z-Score: %{customdata[1]}<br>Status: %{customdata[2]}<extra></extra>'
+      }
+    ];
+    var layout = {
+      font: { family: 'Plus Jakarta Sans, sans-serif', size: 12, color: '#46372E' },
+      hoverlabel: { bgcolor: '#46372E', bordercolor: '#C8B6A6', font: { color: '#FFFFFF', family: 'Plus Jakarta Sans, sans-serif', size: 12 } },
+      transition: { duration: 350, easing: 'cubic-in-out' },
+      margin: { t: 20, b: 56, l: 58, r: 18 },
+      paper_bgcolor: 'transparent',
+      plot_bgcolor: 'transparent',
+      xaxis: { title: 'Usia (bulan)', gridcolor: '#EDE3D7', titlefont: { size: 12, color: '#6E5B50' }, tickfont: { size: 11, color: '#6E5B50' } },
+      yaxis: { title: isWeight ? 'Berat badan (kg)' : 'Panjang/tinggi badan (cm)', gridcolor: '#EDE3D7', titlefont: { size: 12, color: '#6E5B50' }, tickfont: { size: 11, color: '#6E5B50' } },
+      legend: { orientation: 'h', y: -0.25, x: 0.5, xanchor: 'center', font: { size: 11, color: '#6E5B50' } },
+      annotations: rows.length ? [] : [{ text: 'Belum ada hasil pemeriksaan pada periode ini', xref: 'paper', yref: 'paper', x: 0.5, y: 0.5, showarrow: false, font: { color: '#6E5B50', size: 14 } }]
+    };
+    Plotly.react('chartKMSBalita', traces, layout, { responsive: true, displayModeBar: false });
+
+    if (!rows.length) {
+      insight.textContent = 'Belum ada data pemeriksaan yang cukup untuk indikator dan periode ini. Grafik acuan WHO tetap ditampilkan sebagai panduan; titik riwayat akan muncul setelah pemeriksaan tercatat.';
+      return;
     }
-  ];
-
-  var layout = {
-    font: { family: 'Plus Jakarta Sans', size: 12, color: '#46372E' },
-    margin: { t: 30, b: 50, l: 50, r: 20 },
-    paper_bgcolor: 'transparent',
-    plot_bgcolor: 'transparent',
-    xaxis: { title: 'Usia (Bulan)', gridcolor: '#E8DCCB' },
-    yaxis: { title: 'Berat Badan (kg)', gridcolor: '#E8DCCB' },
-    legend: { orientation: 'h', y: -0.2 }
-  };
-
-  Plotly.newPlot('chartKMSBalita', traces, layout, { responsive: true, displayModeBar: false });
+    var first = rows[0], last = rows[rows.length - 1];
+    var label = isWeight ? 'berat badan' : 'panjang/tinggi badan';
+    var periodLabel = period === 'all' ? 'seluruh riwayat' : period + ' bulan terakhir';
+    if (rows.length === 1) {
+      insight.textContent = 'Periode ' + periodLabel + ' memuat 1 hasil pada ' + dateFmt(last.date) + ': ' + label + ' ' + fmt(last[metric]) + ' ' + unit + ' pada usia ' + fmt(last.age) + ' bulan. Satu titik belum menunjukkan arah perubahan; lanjutkan pemeriksaan berkala.';
+      return;
+    }
+    var delta = last[metric] - first[metric];
+    var direction = Math.abs(delta) < 0.05 ? 'relatif tetap' : (delta > 0 ? 'meningkat' : 'menurun');
+    var z = isWeight ? last.z_weight : last.z_height;
+    var zText = z === null ? '' : (z < -2 ? ' Titik terbaru berada di bawah garis -2 SD WHO.' : z > 2 ? ' Titik terbaru berada di atas garis +2 SD WHO.' : ' Titik terbaru berada di antara garis -2 SD dan +2 SD WHO.') + ' Z-score terakhir: ' + fmt(z) + '.';
+    insight.textContent = 'Pada ' + periodLabel + ', ' + label + ' ' + direction + ' dari ' + fmt(first[metric]) + ' menjadi ' + fmt(last[metric]) + ' ' + unit + ' (' + (delta > 0 ? '+' : '') + fmt(delta) + ' ' + unit + ') dari ' + dateFmt(first.date) + ' sampai ' + dateFmt(last.date) + '.' + zText + ' Garis bantu menunjukkan rentang acuan WHO, bukan diagnosis; bahas hasil yang mengkhawatirkan dengan kader atau tenaga kesehatan.';
+  }
+  metricInput.addEventListener('change', drawKmsChart);
+  periodInput.addEventListener('change', drawKmsChart);
+  window.addEventListener('resize', function () {
+    var el = document.getElementById('chartKMSBalita');
+    if (el) Plotly.Plots.resize(el);
+  });
+  drawKmsChart();
 });
 </script>
 {% endif %}

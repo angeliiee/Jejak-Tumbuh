@@ -18,7 +18,7 @@ import pandas as pd
 import streamlit as st
 
 import database
-import gizi
+from services import gizi
 
 # Konfigurasi Halaman Streamlit
 st.set_page_config(

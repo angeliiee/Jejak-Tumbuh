@@ -79,26 +79,35 @@ def get_supabase_client():
         _connection_checked = True
         return None
 
-    # Tes konektivitas soket cepat (2 detik) agar tidak blocking saat offline
+    # Tes konektivitas soket. Timeout dinaikkan dari 2 detik ke 8 detik karena
+    # koneksi internet di lokasi posyandu sering lambat, dan penyebab gagalnya
+    # kini disimpan agar bisa ditampilkan di UI (sebelumnya diam-diam offline).
     import socket
     from urllib.parse import urlparse
     try:
         parsed = urlparse(url)
         host = parsed.hostname
         if host:
-            sock = socket.create_connection((host, 443), timeout=2.0)
+            sock = socket.create_connection((host, 443), timeout=8.0)
             sock.close()
-    except Exception:
-        _connection_status = "offline_local"
+    except Exception as sock_err:
+        # Kredensial sudah dikonfigurasi; kegagalan jaringan bukan pilihan
+        # mode lokal dan tidak boleh disamarkan sebagai fallback yang sehat.
+        _connection_status = "connection_failed"
+        _connection_error = (
+            f"Tidak dapat menjangkau {host or url} di port 443: "
+            f"{type(sock_err).__name__}: {sock_err}"
+        )
         _connection_checked = True
         return None
 
     try:
         from supabase import create_client, Client
         client: Client = create_client(url, key)
-        # Verifikasi koneksi dengan query ringan
+        # Verifikasi koneksi dan ketersediaan tabel inti di schema cache
         try:
-            client.table("users").select("count", count="exact").limit(1).execute()
+            for tbl in ("users", "peserta", "pemeriksaan_balita", "pemeriksaan_ibu_hamil", "laporan"):
+                client.table(tbl).select("count", count="exact").limit(1).execute()
             _supabase_client = client
             _connection_status = "connected"
             _connection_error = None
@@ -129,9 +138,27 @@ def get_supabase_client():
 
 
 def is_connected() -> bool:
-    """Mengecek apakah Supabase aktif terkoneksi."""
+    """Mengecek apakah Supabase aktif terkoneksi dan tabel inti sudah tersedia."""
     client = get_supabase_client()
-    return client is not None and _connection_status in ("connected", "table_migration_needed")
+    return client is not None and _connection_status == "connected"
+
+
+def create_auth_client():
+    """
+    Membuat client Supabase terpisah khusus operasi Auth (sign_in/sign_up/sign_out)
+    agar sesi autentikasi satu pengguna Flask tidak menimpa singleton client bersama.
+    """
+    shared = get_supabase_client()
+    if shared is None or not is_connected():
+        return None
+    url, key = get_credentials()
+    if not url or not key or "your-project" in url or "your-publishable-key" in key:
+        return shared
+    try:
+        from supabase import create_client
+        return create_client(url, key)
+    except Exception:
+        return shared
 
 
 def get_db_status() -> dict:
@@ -154,80 +181,48 @@ def get_db_status() -> dict:
     }
 
 
-
-# Folder data awal yang ikut di repository GitHub
-SEED_DATA_DIR = APP_DIR / "data"
-
-# Folder penyimpanan sementara di Vercel
-if os.environ.get("VERCEL"):
-    DATA_DIR = Path("/tmp/jejak_tumbuh_data")
-else:
-    DATA_DIR = SEED_DATA_DIR
-
+# ==========================================
+# LOCAL STORAGE ENGINE (FALLBACK HANDLER)
+# ==========================================
+DATA_DIR = APP_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-# Daftar file CSV
 CSV_FILES = {
-    "users": "users.csv",
-    "peserta": "peserta.csv",
-    "pemeriksaan_balita": "pemeriksaan_balita.csv",
-    "pemeriksaan_ibu_hamil": "pemeriksaan_ibu_hamil.csv",
-    "laporan": "laporan.csv",
-    "orang_tua": "orang_tua.csv",
+    "users": DATA_DIR / "users.csv",
+    "peserta": DATA_DIR / "peserta.csv",
+    "pemeriksaan_balita": DATA_DIR / "pemeriksaan_balita.csv",
+    "pemeriksaan_ibu_hamil": DATA_DIR / "pemeriksaan_ibu_hamil.csv",
+    "laporan": DATA_DIR / "laporan.csv",
+    "orang_tua": DATA_DIR / "orang_tua.csv",
+    "edukasi": DATA_DIR / "edukasi.csv",
 }
 
 
 def load_local_csv(table_name: str) -> pd.DataFrame:
-    """Membaca data sementara terlebih dahulu, lalu data awal dari repository."""
-    filename = CSV_FILES.get(table_name)
-
-    if not filename:
+    """Membaca data dari file CSV lokal secara aman."""
+    path = CSV_FILES.get(table_name)
+    if not path or not path.exists():
         return pd.DataFrame()
-
-    # Prioritaskan data yang sudah tersimpan di folder sementara
-    path = DATA_DIR / filename
-
-    # Jika belum ada, baca CSV bawaan dari repository
-    if not path.exists():
-        path = SEED_DATA_DIR / filename
-
-    if not path.exists():
-        return pd.DataFrame()
-
     try:
         df = pd.read_csv(path, dtype=str)
-
-        for num_col in [
-            "berat_kg", "tinggi_cm", "lingkar_kepala_cm",
-            "z_bb_u", "z_tb_u", "usia_bulan", "usia_ibu_tahun",
-            "usia_kehamilan_minggu", "lila_cm", "sistol",
-            "diastol", "hb_gdl", "tfu_cm", "djj_bpm"
-        ]:
+        # Konversi kolom numerik yang umum
+        for num_col in ["berat_kg", "tinggi_cm", "lingkar_kepala_cm", "z_bb_u", "z_tb_u", "usia_bulan",
+                        "usia_ibu_tahun", "usia_kehamilan_minggu", "lila_cm", "sistol", "diastol", "hb_gdl", "tfu_cm", "djj_bpm"]:
             if num_col in df.columns:
-                df[num_col] = pd.to_numeric(
-                    df[num_col], errors="coerce"
-                )
-
+                df[num_col] = pd.to_numeric(df[num_col], errors="coerce")
         return df
-
-    except Exception as e:
-        print(f"Error loading {table_name}: {e}")
+    except Exception:
         return pd.DataFrame()
 
 
 def save_local_csv(table_name: str, df: pd.DataFrame) -> bool:
-    """Menyimpan data ke folder lokal atau sementara."""
-    filename = CSV_FILES.get(table_name)
-
-    if not filename:
+    """Menyimpan data ke file CSV lokal."""
+    path = CSV_FILES.get(table_name)
+    if not path:
         return False
-
     try:
-        path = DATA_DIR / filename
         df.to_csv(path, index=False)
         return True
-
     except Exception as e:
         print(f"Error saving to {table_name}: {e}")
         return False
-

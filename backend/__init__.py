@@ -1,4 +1,4 @@
 """
-Backend Package Posyandu Digital
+Backend package untuk JEJAK TUMBUH — Posyandu Digital.
+Berisi decorator otorisasi, helper, dan Flask Blueprints.
 """
-from .config import THEME, APP_NAME, APP_VERSION, MENU, BULAN, ROOT_DIR, DATA_DIR, LOGO_PATH

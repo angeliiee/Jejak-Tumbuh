@@ -38,4 +38,14 @@ from .pemeriksaan import (
     get_latest_pemeriksaan
 )
 from .laporan import get_all_laporan, save_laporan, update_status_laporan
-from .edukasi import get_edukasi_list, get_saran_pertumbuhan
+from .edukasi import (
+    get_edukasi_list,
+    get_saran_pertumbuhan,
+    get_edukasi_records,
+    get_builtin_edukasi_cards,
+    allowed_edukasi_categories_for_role,
+    filter_edukasi_by_role,
+    save_edukasi_content,
+    delete_edukasi_content,
+    is_edukasi_owned_by,
+)

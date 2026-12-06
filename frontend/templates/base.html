@@ -23,13 +23,14 @@
 </head>
 <body>
 
+<div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 <div class="app-layout">
   <!-- ═══════════════════════════════════════════════════════
        INTERACTIVE AUTOEDA HOVER SIDEBAR
   ═══════════════════════════════════════════════════════ -->
   <aside class="sidebar mini" id="sidebar">
     <!-- Brand Header -->
-    <a href="{{ url_for('index') }}" class="sidebar-brand">
+    <a href="{{ url_for('auth.index') }}" class="sidebar-brand">
       <div class="brand-logo-box">
         <img src="{{ url_for('static', filename='img/logo.jpeg') }}" alt="Logo" class="brand-logo-img" onerror="this.src='https://raw.githubusercontent.com/adindaadeliafutri6-gif/Posyandu-Digital/main/JEJAK%20TUMBUH.jpeg'">
       </div>
@@ -41,42 +42,42 @@
 
     <!-- Navigation Menu (Role-based) -->
     <ul class="nav-menu">
-      <div class="nav-section-title">Menu Utama</div>
+      <li class="nav-section-title">Menu Utama</li>
 
       {% if session.get('user_role') == 'Kader' %}
         <li class="nav-item {% if active_page == 'dashboard' %}active{% endif %}" data-tip="Dashboard Posyandu">
-          <a href="{{ url_for('kader_dashboard') }}" class="nav-link">
+          <a href="{{ url_for('kader.kader_dashboard') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-home"></i></span>
             <span class="nav-label">Dashboard Posyandu</span>
           </a>
         </li>
         <li class="nav-item {% if active_page == 'peserta' %}active{% endif %}" data-tip="Data Peserta">
-          <a href="{{ url_for('peserta_list') }}" class="nav-link">
+          <a href="{{ url_for('kader.peserta_list') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-users"></i></span>
             <span class="nav-label">Data Peserta</span>
           </a>
         </li>
         <li class="nav-item {% if active_page == 'pemeriksaan_balita' %}active{% endif %}" data-tip="Pemeriksaan Balita">
-          <a href="{{ url_for('pemeriksaan_balita_view') }}" class="nav-link">
+          <a href="{{ url_for('kader.pemeriksaan_balita_view') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-child"></i></span>
             <span class="nav-label">Pemeriksaan Balita</span>
           </a>
         </li>
         <li class="nav-item {% if active_page == 'pemeriksaan_ibu' %}active{% endif %}" data-tip="Pemeriksaan Ibu Hamil">
-          <a href="{{ url_for('pemeriksaan_ibu_view') }}" class="nav-link">
+          <a href="{{ url_for('kader.pemeriksaan_ibu_view') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-female"></i></span>
             <span class="nav-label">Pemeriksaan Ibu Hamil</span>
           </a>
         </li>
         <li class="nav-item {% if active_page == 'laporan' %}active{% endif %}" data-tip="Laporan & Rekapitulasi">
-          <a href="{{ url_for('laporan_view') }}" class="nav-link">
+          <a href="{{ url_for('kader.laporan_view') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-file-medical-alt"></i></span>
             <span class="nav-label">Laporan Posyandu</span>
             <span class="nav-badge">Export</span>
           </a>
         </li>
         <li class="nav-item {% if active_page == 'edukasi' %}active{% endif %}" data-tip="Pusat Edukasi">
-          <a href="{{ url_for('edukasi_view') }}" class="nav-link">
+          <a href="{{ url_for('shared.edukasi_view') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-book-medical"></i></span>
             <span class="nav-label">Pusat Edukasi Gizi</span>
           </a>
@@ -84,13 +85,13 @@
 
       {% elif session.get('user_role') == 'Orang Tua Balita' %}
         <li class="nav-item {% if active_page == 'dashboard' %}active{% endif %}" data-tip="Dashboard Tumbuh Kembang">
-          <a href="{{ url_for('ortu_dashboard') }}" class="nav-link">
+          <a href="{{ url_for('peserta.ortu_dashboard') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-chart-line"></i></span>
             <span class="nav-label">Tumbuh Kembang</span>
           </a>
         </li>
         <li class="nav-item {% if active_page == 'edukasi' %}active{% endif %}" data-tip="Panduan MP-ASI & Gizi">
-          <a href="{{ url_for('edukasi_view') }}" class="nav-link">
+          <a href="{{ url_for('shared.edukasi_view') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-bowl-food"></i></span>
             <span class="nav-label">Panduan MP-ASI</span>
           </a>
@@ -98,32 +99,48 @@
 
       {% elif session.get('user_role') == 'Ibu Hamil' %}
         <li class="nav-item {% if active_page == 'dashboard' %}active{% endif %}" data-tip="Dashboard Kehamilan">
-          <a href="{{ url_for('ibu_dashboard') }}" class="nav-link">
+          <a href="{{ url_for('peserta.ibu_dashboard') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-heart-pulse"></i></span>
             <span class="nav-label">Kesehatan Kehamilan</span>
           </a>
         </li>
         <li class="nav-item {% if active_page == 'edukasi' %}active{% endif %}" data-tip="Edukasi Kehamilan">
-          <a href="{{ url_for('edukasi_view') }}" class="nav-link">
+          <a href="{{ url_for('shared.edukasi_view') }}" class="nav-link">
             <span class="nav-icon"><i class="fas fa-notes-medical"></i></span>
             <span class="nav-label">Edukasi Kehamilan</span>
           </a>
         </li>
+      {% else %}
+        <li class="nav-item" data-tip="Halaman Utama">
+          <a href="{{ url_for('auth.landing') }}" class="nav-link">
+            <span class="nav-icon"><i class="fas fa-home"></i></span>
+            <span class="nav-label">Beranda &amp; Masuk</span>
+          </a>
+        </li>
       {% endif %}
 
-      <li class="nav-item nav-dropdown {% if active_page in ['kegiatan', 'panduan'] %}active{% endif %}" data-tip="Kalender & Panduan">
-        <details {% if active_page in ['kegiatan', 'panduan'] %}open{% endif %}>
-          <summary class="nav-link" data-tip="Kalender & Panduan">
+      {% if session.get('user_id') %}
+      <li class="nav-item nav-dropdown {% if active_page in ['kegiatan', 'panduan'] %}active{% endif %}" data-tip="Kalender &amp; Panduan">
+        <details class="nav-dropdown-details" {% if active_page in ['kegiatan', 'panduan'] %}open{% endif %}>
+          <summary class="nav-link" data-tip="Kalender &amp; Panduan">
             <span class="nav-icon"><i class="far fa-calendar-alt"></i></span>
-            <span class="nav-label">Kalender & Panduan</span>
+            <span class="nav-label">Kalender &amp; Panduan</span>
             <i class="fas fa-chevron-down nav-disclosure-icon" aria-hidden="true"></i>
           </summary>
           <div class="nav-submenu">
-            <a href="{{ url_for('kegiatan_view') }}" {% if active_page == 'kegiatan' %}aria-current="page"{% endif %}>Kalender</a>
-            <a href="{{ url_for('panduan_view') }}" {% if active_page == 'panduan' %}aria-current="page"{% endif %}>Panduan Website</a>
+            <a href="{{ url_for('shared.kegiatan_view') }}" {% if active_page == 'kegiatan' %}aria-current="page"{% endif %}><i class="far fa-calendar-check" aria-hidden="true"></i><span>Kalender Kegiatan</span></a>
+            <a href="{{ url_for('auth.panduan_view') }}" {% if active_page == 'panduan' %}aria-current="page"{% endif %}><i class="fas fa-route" aria-hidden="true"></i><span>Panduan Website</span></a>
           </div>
         </details>
       </li>
+      {% else %}
+      <li class="nav-item {% if active_page == 'panduan' %}active{% endif %}" data-tip="Panduan Website">
+        <a href="{{ url_for('auth.panduan_view') }}" class="nav-link">
+          <span class="nav-icon"><i class="fas fa-route"></i></span>
+          <span class="nav-label">Panduan Website</span>
+        </a>
+      </li>
+      {% endif %}
     </ul>
 
     <!-- Sidebar Footer / User Profile -->
@@ -136,7 +153,7 @@
           <div class="sp-name">{{ session.get('user_name', 'Pengguna') }}</div>
           <div class="sp-role">{{ session.get('user_role', 'Peserta') }}</div>
         </div>
-        <a href="{{ url_for('logout') }}" class="sp-logout" title="Keluar">
+        <a href="{{ url_for('auth.logout') }}" class="sp-logout" title="Keluar">
           <i class="fas fa-arrow-right-from-bracket"></i>
         </a>
       </div>
@@ -165,13 +182,17 @@
           <span id="currentDateDisplay">{{ today_str or 'Posyandu Digital' }}</span>
         </div>
 
-        <div class="user-badge-top" onclick="window.location.href='{{ url_for('logout') }}'" title="Klik untuk keluar">
+        {% if session.get('user_id') %}
+        <div class="user-badge-top" onclick="window.location.href='{{ url_for('auth.logout') }}'" title="Klik untuk keluar">
           <div class="user-avatar-sm">
             {{ (session.get('user_name', 'U')[:1]) | upper }}
           </div>
           <span class="user-name-sm">{{ session.get('user_name', 'Pengguna') }}</span>
           <i class="fas fa-sign-out-alt" style="font-size: 0.8rem; color: var(--text-muted); margin-left: 2px;"></i>
         </div>
+        {% else %}
+        <a href="{{ url_for('auth.landing') }}" class="btn btn-primary btn-sm">Masuk / Daftar</a>
+        {% endif %}
       </div>
     </header>
 
@@ -189,9 +210,31 @@
   </main>
 </div>
 
+{% if session.get('user_id') %}
+<nav class="mobile-bottom-nav" aria-label="Navigasi Cepat Seluler">
+  {% if session.get('user_role') == 'Kader' %}
+    <a href="{{ url_for('kader.kader_dashboard') }}" class="mobile-bottom-link {% if active_page == 'dashboard' %}active{% endif %}"><i class="fas fa-home"></i><span>Beranda</span></a>
+    <a href="{{ url_for('kader.peserta_list') }}" class="mobile-bottom-link {% if active_page == 'peserta' %}active{% endif %}"><i class="fas fa-users"></i><span>Peserta</span></a>
+    <a href="{{ url_for('kader.pemeriksaan_balita_view') }}" class="mobile-bottom-link {% if active_page == 'pemeriksaan_balita' %}active{% endif %}"><i class="fas fa-child"></i><span>Balita</span></a>
+    <a href="{{ url_for('kader.laporan_view') }}" class="mobile-bottom-link {% if active_page == 'laporan' %}active{% endif %}"><i class="fas fa-file-medical-alt"></i><span>Laporan</span></a>
+  {% elif session.get('user_role') == 'Orang Tua Balita' %}
+    <a href="{{ url_for('peserta.ortu_dashboard') }}" class="mobile-bottom-link {% if active_page == 'dashboard' %}active{% endif %}"><i class="fas fa-chart-line"></i><span>Tumbuh</span></a>
+    <a href="{{ url_for('shared.edukasi_view') }}" class="mobile-bottom-link {% if active_page == 'edukasi' %}active{% endif %}"><i class="fas fa-bowl-food"></i><span>Edukasi</span></a>
+    <a href="{{ url_for('shared.kegiatan_view') }}" class="mobile-bottom-link {% if active_page == 'kegiatan' %}active{% endif %}"><i class="far fa-calendar-alt"></i><span>Kalender</span></a>
+    <a href="{{ url_for('auth.panduan_view') }}" class="mobile-bottom-link {% if active_page == 'panduan' %}active{% endif %}"><i class="fas fa-route"></i><span>Panduan</span></a>
+  {% else %}
+    <a href="{{ url_for('peserta.ibu_dashboard') }}" class="mobile-bottom-link {% if active_page == 'dashboard' %}active{% endif %}"><i class="fas fa-heart-pulse"></i><span>KIA</span></a>
+    <a href="{{ url_for('shared.edukasi_view') }}" class="mobile-bottom-link {% if active_page == 'edukasi' %}active{% endif %}"><i class="fas fa-notes-medical"></i><span>Edukasi</span></a>
+    <a href="{{ url_for('shared.kegiatan_view') }}" class="mobile-bottom-link {% if active_page == 'kegiatan' %}active{% endif %}"><i class="far fa-calendar-alt"></i><span>Kalender</span></a>
+    <a href="{{ url_for('auth.panduan_view') }}" class="mobile-bottom-link {% if active_page == 'panduan' %}active{% endif %}"><i class="fas fa-route"></i><span>Panduan</span></a>
+  {% endif %}
+</nav>
+{% endif %}
+
 <!-- Interactive Sidebar Script -->
 <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+<script src="{{ url_for('static', filename='js/table_search.js') }}"></script>
 {% block extra_scripts %}{% endblock %}
 
 </body>

@@ -6,8 +6,8 @@ serta sinkronisasi profil pengguna ke tabel 'users' PostgreSQL dengan fallback l
 import uuid
 from typing import Optional, Dict, Any, List, Tuple
 import pandas as pd
-import gizi
-from .connection import get_supabase_client, is_connected, load_local_csv, save_local_csv
+from services import gizi
+from .connection import create_auth_client, get_supabase_client, is_connected, load_local_csv, save_local_csv
 
 
 def sign_up_user(email: str, password: str, role: str, nama: str) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
@@ -27,12 +27,13 @@ def sign_up_user(email: str, password: str, role: str, nama: str) -> Tuple[bool,
         return False, "Peran pengguna tidak valid.", None
 
     client = get_supabase_client()
+    auth_client = create_auth_client() or client
     user_id = ""
 
-    if is_connected() and client:
+    if is_connected() and client and auth_client:
         try:
             # 1. Pendaftaran akun autentikasi di Supabase Auth
-            auth_res = client.auth.sign_up({
+            auth_res = auth_client.auth.sign_up({
                 "email": e_clean,
                 "password": password,
                 "options": {
@@ -111,9 +112,10 @@ def sign_in_user(email_or_username: str, password: str) -> Tuple[bool, str, Opti
         return False, "Email dan password wajib diisi.", None
 
     client = get_supabase_client()
+    auth_client = create_auth_client() or client
 
     # Coba via Supabase Auth jika online
-    if is_connected() and client:
+    if is_connected() and client and auth_client:
         try:
             # Jika user memasukkan username tanpa @, cek email terlebih dahulu di users table
             lookup_email = target
@@ -122,7 +124,7 @@ def sign_in_user(email_or_username: str, password: str) -> Tuple[bool, str, Opti
                 if u_lookup.data and len(u_lookup.data) > 0:
                     lookup_email = u_lookup.data[0]["email"]
 
-            auth_res = client.auth.sign_in_with_password({
+            auth_res = auth_client.auth.sign_in_with_password({
                 "email": lookup_email,
                 "password": password
             })
@@ -173,11 +175,11 @@ def sign_in_user(email_or_username: str, password: str) -> Tuple[bool, str, Opti
 
 
 def sign_out_user() -> bool:
-    """Mengakhiri session pengguna di Supabase."""
-    client = get_supabase_client()
-    if is_connected() and client:
+    """Mengakhiri session pengguna di Supabase tanpa mengganggu koneksi pengguna lain."""
+    auth_client = create_auth_client()
+    if is_connected() and auth_client:
         try:
-            client.auth.sign_out()
+            auth_client.auth.sign_out()
             return True
         except Exception as e:
             print(f"[Supabase] Sign out error: {e}")

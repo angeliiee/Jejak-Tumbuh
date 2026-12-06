@@ -1,272 +1,134 @@
-# Jejak-Tumbuh
-<div align="center">
+# 🌸 JEJAK TUMBUH — Posyandu Digital (v5.0 PRO)
 
-<img src="https://raw.githubusercontent.com/adindaadeliafutri6-gif/jejak-tumbuh/main/jejak%20tumbuh%20(2).jpeg" alt="Logo JEJAK TUMBUH" width="140">
-
-# JEJAK TUMBUH
-### Posyandu Digital: Pantau Tumbuh Kembang Balita dan Kesehatan Ibu Hamil
-
-Aplikasi web untuk mendigitalkan layanan Posyandu: pencatatan pemeriksaan, perhitungan status gizi otomatis berdasarkan **standar antropometri WHO**, skrining risiko ibu hamil mengacu **Kemenkes RI**, serta laporan siap cetak.
-
-![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
-![Flask](https://img.shields.io/badge/Flask-3.1-000000)
-![Plotly](https://img.shields.io/badge/Plotly-Charts-3F4F75)
-![Versi](https://img.shields.io/badge/versi-5.0-A68A76)
-
-</div>
+Aplikasi Web Healthcare Modern **Posyandu Digital** dengan standar pertumbuhan antropometri **WHO** dan scoring risiko maternal **Kementerian Kesehatan RI**.
+Mengusung tema elegan **Cream Mocha** dan arsitektur UI/UX interaktif terinspirasi dari [AutoEDA](https://github.com/cahayasemidang-max/AutoEDA).
 
 ---
 
-## Daftar Isi
+## ✨ Fitur & Keunggulan Utama
 
-- [Tentang Proyek](#tentang-proyek)
-- [Fitur Utama](#fitur-utama)
-- [Peran Pengguna](#peran-pengguna)
-- [Teknologi](#teknologi)
-- [Struktur Proyek](#struktur-proyek)
-- [Instalasi dan Menjalankan](#instalasi-dan-menjalankan)
-- [Akun Demo](#akun-demo)
-- [Metode Perhitungan](#metode-perhitungan)
-- [Pengujian](#pengujian)
-- [Catatan dan Batasan](#catatan-dan-batasan)
-- [Tim Pengembang](#tim-pengembang)
+### 1. 🎨 Desain Elegan Bertema Cream Mocha
+Menggunakan palet warna hangat, bersih, dan profesional:
+- **Cream**: `#F5EFE6` (Latar belakang utama)
+- **Beige**: `#E8DCCB` (Aksen sekunder & kartu lembut)
+- **Light Mocha**: `#C8B6A6` (Border & pembatas)
+- **Mocha**: `#A68A76` (Warna primer & tombol interaktif)
+- **Dark Brown**: `#46372E` (Warna tipografi kontras tinggi)
+- **White**: `#FFFFFF` (Surface kartu form & tabel)
 
----
+### 2. 📱 Sidebar Interaktif AutoEDA (Hover Expand & Collapse)
+- **Compact View (68px)**: Saat kursor tidak diarahkan ke sidebar, menu tampil ringkas hanya berupa ikon dan dilengkapi **tooltip mengambang** (*data-tip*).
+- **Expanded View (260px)**: Saat kursor diarahkan ke sidebar (*hover*), sidebar melebar secara mulus dengan transisi halus dan menampilkan label teks menu serta detail profil pengguna.
+- **Role-Based Access Control**: Menu navigasi otomatis beradaptasi sesuai peran pengguna yang sedang aktif (Kader, Orang Tua Balita, Ibu Hamil).
+- **Mobile Friendly**: Responsif di perangkat seluler dengan tombol hamburger toggle.
 
-## Tentang Proyek
+### 3. 🚀 Landing Page & Onboarding 3-Tahap
+- **Halaman 1 – Welcome**: Logo resmi JEJAK TUMBUH, salam selamat datang, ringkasan nilai guna aplikasi, ilustrasi visual Posyandu, dan tombol *Next*.
+- **Halaman 2 – Tata Cara Penggunaan & Tiga Aktor**: Penjelasan alur kerja bertahap, pengenalan 3 aktor (Kader, Orang Tua Balita, Ibu Hamil), fitur utama antropometri & KIA, serta tombol *Prev* dan *Next*.
+- **Halaman 3 – Autentikasi & Akun Demo Dosen**:
+  - Tab masuk (Login) dan tab registrasi pengguna baru.
+  - **Tombol 1-Klik Masuk Akun Demo** agar dosen penguji dapat langsung mencoba tanpa mengetik manual.
 
-Pencatatan Posyandu yang masih manual sering menyulitkan kader dalam memantau perkembangan anak dari waktu ke waktu, dan orang tua pun sulit melihat riwayat pemeriksaan buah hatinya. **JEJAK TUMBUH** hadir untuk menjembatani hal tersebut:
+### 4. 🩺 Pencatatan Pemeriksaan & Kalkulasi Otomatis
+- **Pemeriksaan Balita**: Input BB, TB, LK, Vitamin A, dan Imunisasi dilengkapi **Live Preview Kalkulasi Z-Score WHO** (BB/U, TB/U) dan klasifikasi otomatis status gizi (Normal, Gizi Kurang, Stunting, Gizi Lebih).
+- **Pemeriksaan Ibu Hamil**: Input usia kehamilan, LILA, tekanan darah sistol/diastol, Hb, TFU, DJJ, dan tablet Fe dilengkapi **Live Preview Skrining Risiko Maternal Kemenkes** (Deteksi KEK, anemia gestasional, hipertensi, dan penentuan risiko tinggi).
 
-- **Kader** mencatat hasil pemeriksaan dan langsung mendapat klasifikasi status gizi atau risiko kehamilan.
-- **Orang tua** dan **ibu hamil** dapat melihat riwayat, grafik pertumbuhan, dan jadwal kunjungan berikutnya dari akun masing-masing.
-- **Laporan bulanan** dapat dibuat dan diekspor ke Excel maupun PDF hanya dengan beberapa klik.
+### 5. 📊 Laporan Rekapitulasi & Ekspor Dokumen Resmi
+- Ringkasan agregat bulanan dengan filter periode (Bulan & Tahun).
+- **Ekspor Excel (.xlsx)**: Berkas spreadsheet multi-sheet rapi (Ringkasan Laporan, Detail Balita, Detail Ibu Hamil).
+- **Ekspor PDF Resmi**: Dokumen siap cetak dengan Kop Surat resmi Posyandu, ringkasan indikator, daftar kasus rujukan, dan lembar pengesahan tanda tangan bidan/kader.
 
----
-
-## Fitur Utama
-
-| Fitur | Deskripsi |
-|---|---|
-| **Landing Page 3 Tahap** | Sambutan, petunjuk penggunaan, lalu login atau registrasi, dengan tombol akun demo sekali klik. |
-| **Pemeriksaan Balita** | Input BB, TB, lingkar kepala, vitamin A, dan imunisasi. Pratinjau Z-Score WHO (BB/U, TB/U) dan status gizi tampil langsung. |
-| **Pemeriksaan Ibu Hamil** | Input usia kehamilan, LILA, tekanan darah, Hb, TFU, DJJ, dan tablet Fe. Deteksi KEK, anemia, hipertensi, dan tingkat risiko otomatis. |
-| **Kurva Pertumbuhan (KMS Digital)** | Grafik interaktif Plotly dengan garis -3SD, -2SD, median, +2SD, +3SD. |
-| **Buku KIA Digital** | Riwayat kunjungan ANC, taksiran persalinan (HPL), dan tanda bahaya kehamilan. |
-| **Kalender Kunjungan** | Jadwal bersumber dari kolom `jadwal_berikutnya` pada setiap pemeriksaan. |
-| **Laporan Rekapitulasi** | Rekap bulanan dengan filter periode, arsip laporan, dan status penyerahan ke Puskesmas. |
-| **Ekspor Excel dan PDF** | Excel multi-sheet (ringkasan, detail balita, detail ibu hamil) dan PDF dengan kop surat serta lembar pengesahan. |
-| **Pusat Edukasi** | Materi gizi, MP-ASI, dan kehamilan sehat, plus saran pertumbuhan yang disesuaikan dengan hasil pemeriksaan. |
-| **Akses Berbasis Peran** | Menu dan halaman menyesuaikan peran pengguna (Kader, Orang Tua Balita, Ibu Hamil). |
-| **Antarmuka Cream Mocha** | Sidebar yang melebar saat di-hover, notifikasi toast, responsif di seluler, dan menghormati pengaturan *reduced motion*. |
+### 6. 👶 Dashboard Orang Tua & 🤰 Ibu Hamil
+- **Orang Tua Balita**: Biodata anak, status gizi terakhir, grafik interaktif kurva pertumbuhan WHO / KMS Digital (Plotly), riwayat penimbangan, dan panduan MP-ASI.
+- **Ibu Hamil**: Usia kehamilan, taksiran persalinan (HPL), buku KIA digital, grafik rekam medis, dan tanda bahaya kehamilan.
 
 ---
 
-## Peran Pengguna
+## 👥 Akun Demo untuk Dosen / Penguji
 
-| Peran | Yang bisa dilakukan |
-|---|---|
-| **Kader Posyandu** | Dashboard Posyandu, kelola data peserta, entri pemeriksaan balita dan ibu hamil, laporan, arsip, ekspor Excel/PDF. |
-| **Orang Tua Balita** | Dashboard tumbuh kembang, grafik KMS dan Z-Score, riwayat penimbangan, tambah data balita, edukasi MP-ASI. |
-| **Ibu Hamil** | Dashboard kehamilan, Buku KIA digital, riwayat ANC, edukasi kehamilan sehat. |
+Aplikasi telah dilengkapi data dummy realistis (150 peserta, 144 akun) yang siap didemonstrasikan:
 
-> Registrasi mandiri hanya tersedia untuk **Orang Tua Balita** dan **Ibu Hamil**. Akun **Kader** dibuat oleh pengelola.
+| Peran (Aktor) | Username / Email | Password | Hak Akses |
+|---|---|---|---|
+| 🩺 **Kader Posyandu** | `kader1` | `kader123` | Full akses: Dashboard Posyandu, Entri Pemeriksaan Balita & Ibu Hamil, Manajemen Peserta, Arsip & Ekspor Laporan Excel/PDF |
+| 👶 **Orang Tua Balita** | `ort001` | `demo123` | Dashboard Tumbuh Kembang, Grafik Kurva KMS & Z-Score WHO, Riwayat Penimbangan, Edukasi MP-ASI |
+| 🤰 **Ibu Hamil** | `ibu001` | `demo123` | Dashboard Kehamilan, Buku KIA Digital, Riwayat Kunjungan ANC, Tips Kehamilan Sehat |
 
----
-
-## Teknologi
-
-| Lapisan | Teknologi |
-|---|---|
-| **Backend** | Python, Flask |
-| **Frontend** | Jinja2 Templates, HTML, CSS, JavaScript, Plotly |
-| **Penyimpanan Data** | Berkas CSV lokal (folder `data/`) |
-| **Pengolahan Data** | pandas, NumPy |
-| **Ekspor Dokumen** | openpyxl (Excel), ReportLab (PDF) |
-| **Antarmuka Alternatif** | Streamlit (`app_streamlit.py`) |
+*(Catatan: Pada halaman 3 Landing Page, Anda cukup mengklik kartu salah satu aktor untuk otomatis mengisi form dan masuk ke dashboard).*
 
 ---
 
-## Struktur Proyek
+## 🚀 Cara Menjalankan Aplikasi Secara Lokal
 
-```text
-posyandu-digital/
-├── app.py                  # Aplikasi utama Flask (routing dan logika halaman)
-├── app_streamlit.py        # Versi alternatif berbasis Streamlit
-├── run.py                  # Launcher singkat
-├── gizi.py                 # Z-Score WHO dan skrining risiko maternal
-├── export_utils.py         # Pembuat laporan Excel dan PDF
-├── gen_data.py             # Generator data sintetis
-├── requirements.txt
-│
-├── database/               # Lapisan akses data
-│   ├── users.py
-│   ├── peserta.py
-│   ├── pemeriksaan.py
-│   ├── laporan.py
-│   └── edukasi.py
-│
-├── backend/                # Konfigurasi, repositories, dan services
-│
-├── frontend/
-│   ├── templates/          # Halaman HTML (landing, dashboard, pemeriksaan, laporan, dll.)
-│   ├── static/             # CSS, JS, dan gambar
-│   ├── components/         # Komponen UI (carousel edukasi, animasi, tabel)
-│   └── assets/             # Logo
-│
-├── data/                   # Dataset CSV (peserta, pemeriksaan, users, dll.)
-└── tests/                  # Pengujian otomatis
-```
+1. **Buka Terminal / PowerShell di folder `JEJAK_TUMBUH`**:
+   ```bash
+   cd JEJAK_TUMBUH
+   ```
+
+2. **Siapkan lingkungan dan konfigurasi**:
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r requirements.txt
+   copy .env.example .env
+   ```
+   Isi `SUPABASE_URL`, `SUPABASE_KEY`, dan `SECRET_KEY` di `.env`. Gunakan anon/publishable key, jangan gunakan `service_role`. Tanpa kredensial Supabase, aplikasi berjalan menggunakan penyimpanan CSV lokal yang tersedia.
+
+3. **Jalankan aplikasi Flask**:
+   ```bash
+   python run.py
+   ```
+   Alternatif:
+   ```bash
+   python app.py
+   ```
+
+4. **Buka di Browser**:
+   Akses alamat lokal:
+   ```text
+   http://127.0.0.1:5000
+   ```
 
 ---
 
-## Instalasi dan Menjalankan
+## 🧪 Menjalankan Pengujian Otomatis
 
-### Prasyarat
-
-- **Python 3.12** atau lebih baru
-- `pip` dan sebaiknya *virtual environment*
-
-### Langkah-langkah
-
-**1. Clone repositori**
+Jalankan dari folder `JEJAK_TUMBUH` menggunakan Python dengan UTF-8:
 
 ```bash
-git clone https://github.com/angeliiee/Posyandu-Digitall.git
-cd Posyandu-Digitall
+python -X utf8 -m unittest tests.test_requested_fixes -v
+python -X utf8 tests/test_web_app.py
+
+python -X utf8 tests/test_suite.py
 ```
 
-**2. Buat dan aktifkan virtual environment**
+Suite web menguji route, autentikasi pada lapisan Flask, formulir pemeriksaan, serta PDF dan Excel menggunakan fixture terisolasi. Suite database menguji validasi dan perhitungan dengan mock. Pengujian ini tidak memverifikasi kredensial Supabase produksi, kebijakan RLS, atau tampilan pada browser/perangkat nyata.
 
-```bash
-python -m venv venv
+## Struktur aplikasi
 
-# Windows
-venv\Scripts\activate
+- `app.py`: aplikasi Flask dan route HTTP.
+- `run.py`: launcher Flask.
+- `app_streamlit.py`: entry point Streamlit terpisah.
+- `database/`: koneksi Supabase dan akses data peserta, pemeriksaan, pengguna, edukasi, dan laporan.
+- `services/`: kalkulasi gizi serta pembentukan file ekspor.
+- `frontend/templates/`, `frontend/static/`: halaman, CSS, JavaScript, dan aset web.
+- `tests/`: pengujian unit dan route.
+- `tools/`: utilitas lokal untuk koneksi dan pengelolaan data.
 
-# macOS / Linux
-source venv/bin/activate
-```
+## Pembaruan antarmuka dan registrasi
 
-**3. Pasang dependensi**
+- Flask melayani halaman dari `frontend/templates` dan aset dari `frontend/static`.
+- Registrasi mandiri hanya menerima peran Ibu Hamil dan Orang Tua Balita. Kader tetap dibuat oleh pengelola.
+- Biodata registrasi meminta data sesuai peran. RT, RW, dan alamat lengkap disimpan bersama pada kolom alamat yang sudah tersedia; tidak ada tabel baru.
+- Menu **Kalender & Panduan** membuka kalender jadwal kunjungan yang bersumber dari kolom `jadwal_berikutnya` pemeriksaan, serta halaman panduan sesuai peran.
+- Notifikasi login dan logout tampil sebagai toast yang dapat diganti notifikasi terbaru dan menghilang otomatis setelah lima detik.
+- Ilustrasi landing memakai aset SVG lokal; hanya lambaian dokter, gerak lembut ibu hamil, dan lompatan kecil balita yang dianimasikan. Latar tetap diam dan gerakan dihormati pada perangkat yang meminta reduced motion.
+- Palet Cream Mocha digunakan oleh tema Flask dan Streamlit.
 
-```bash
-pip install -r requirements.txt
-```
+Supabase membaca `SUPABASE_URL` dan `SUPABASE_KEY` dari Streamlit secrets atau environment. Pastikan seluruh tabel pada `database/schema.sql` telah tersedia dan terlihat oleh Data API. Jika proyek Supabase dikonfigurasi tetapi koneksi atau tabel gagal, ekspor laporan menampilkan error dan tidak memakai CSV lokal sebagai pengganti. Tidak ada skema atau data Supabase yang diubah oleh pengujian ini.
 
-**4. Jalankan aplikasi**
+## Status verifikasi perubahan
 
-```bash
-python run.py
-```
-
-**5. Buka di peramban**
-
-```text
-http://127.0.0.1:5000
-```
-
-### Menjalankan versi Streamlit (opsional)
-
-```bash
-streamlit run app_streamlit.py
-```
-
-Dibuka di `http://localhost:8501`.
-
-### Variabel Lingkungan Opsional
-
-| Variabel | Fungsi | Bawaan |
-|---|---|---|
-| `PORT` | Port server Flask | `5000` |
-| `SECRET_KEY` | Kunci penandatangan sesi | nilai bawaan pengembangan |
-
----
-
-## Akun Demo
-
-Data contoh sintetis (sekitar 150 peserta) sudah tersedia. Di landing page tahap 3, klik kartu peran untuk masuk otomatis, atau isi manual:
-
-| Peran | Username | Password |
-|---|---|---|
-| Kader Posyandu | `kader1` | `kader123` |
-| Orang Tua Balita | `ort001` | `demo123` |
-| Ibu Hamil | `ibu001` | `demo123` |
-
-> Akun di atas hanya untuk demonstrasi. Hapus atau ganti sebelum aplikasi dipakai dengan data sebenarnya.
-
----
-
-## Metode Perhitungan
-
-### Status Gizi Balita
-
-Z-Score dihitung dengan rumus `(nilai ukur - median) / SD`, menggunakan median dan SD rujukan WHO per jenis kelamin yang diinterpolasi linear terhadap usia (0 sampai 60 bulan).
-
-| Indikator | Kondisi | Klasifikasi |
-|---|---|---|
-| **TB/U** | Z < -3 | Sangat Pendek |
-| | -3 <= Z < -2 | Pendek (Stunting) |
-| | -2 <= Z <= 3 | Normal |
-| **BB/U** | Z < -3 | Berat Badan Sangat Kurang |
-| | -3 <= Z < -2 | Berat Badan Kurang |
-| | -2 <= Z <= 1 | Normal |
-| | Z > 1 | Risiko Berat Badan Lebih |
-
-**Status ringkas:** `Stunting` (Z TB/U < -2), lalu `Gizi kurang` (Z BB/U < -2), lalu `Risiko gizi lebih` (Z BB/U > 2), selain itu `Normal`.
-
-### Risiko Ibu Hamil
-
-| Faktor | Ambang batas |
-|---|---|
-| **KEK** | LILA < 23,5 cm |
-| **Anemia** | Hb < 11 g/dL |
-| **Hipertensi** | Sistol >= 140 atau diastol >= 90 mmHg |
-
-| Tingkat risiko | Kondisi |
-|---|---|
-| **Risiko tinggi** | Hipertensi, atau Hb < 8 g/dL, atau dua faktor atau lebih terpenuhi |
-| **Perlu pemantauan** | Satu faktor terpenuhi |
-| **Risiko rendah** | Tidak ada faktor risiko |
-
----
-
-## Pengujian
-
-```bash
-# Modul antropometri WHO, autentikasi, dan registrasi
-python tests/test_suite.py
-
-# Alur aplikasi web: login, form pemeriksaan, laporan, dan ekspor
-python tests/test_web_app.py
-```
-
----
-
-## Catatan dan Batasan
-
-- **Bukan alat diagnosis.** Hasil klasifikasi bersifat skrining awal dan tidak menggantikan penilaian tenaga kesehatan.
-- **Rujukan WHO disederhanakan.** Median dan SD berasal dari tabel ringkas yang diinterpolasi, bukan tabel LMS lengkap WHO.
-- **Data bersifat sintetis.** Seluruh data contoh dibuat oleh `gen_data.py` dan bukan data pasien nyata.
-- **Sebelum produksi:** atur `SECRET_KEY` yang kuat dan acak, serta jangan membagikan berkas `.env` maupun `credentials.json`.
-
----
-
-## Tim Pengembang
-
-**Kelompok Jejak Tumbuh**
-
-| No | Nama | NIM |
-|---|---|---|
-| 1 | Adinda Adelia Futri | 52250055 |
-| 2 | Angelica Florentina M | 52250063 |
-| 3 | Kayla Aprilia | 52250057 |
-| 4 | Naifa Edria Arta | 52250056 |
-| 5 | Adinda Maiza Ishfahani | 52250074 |
-
-**Dosen Pengampu:** Dr. Andi Pujo Rahadi, S.T., M.Sc
-
-**Program Studi:** Sains Data
-**Fakultas:** Fakultas Teknik dan Design (FTD)
-**Institusi:** Institut Teknologi Sains Bandung
-
-Link Aplikasi: https://jejak-tumbuh.vercel.app
+- Berhasil: `tests.test_requested_fixes` (21 tes), `tests/test_web_app.py` (6 tes), dan `tests/test_suite.py` (6 pemeriksaan).
+- Berhasil: kompilasi sintaks Python untuk modul yang diubah.
+- Belum diuji: Supabase langsung, aturan RLS, browser console, dan layout visual pada 360, 390, 768, 1024, serta 1440 piksel. Koneksi Supabase pada lingkungan kerja melaporkan tabel belum tersedia di schema cache (`PGRST205`), jadi integrasi nyata perlu diverifikasi setelah migrasi di proyek target.

@@ -10,7 +10,7 @@
   </div>
 </div>
 
-<div style="display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 24px; margin-bottom: 30px;">
+<div class="split-form-grid">
   <!-- Form Entry Pemeriksaan Ibu Hamil -->
   <div class="card">
     <div class="card-title" style="margin-bottom: 18px;">
@@ -18,7 +18,7 @@
       <span>Formulir Pemeriksaan ANC Baru</span>
     </div>
 
-    <form method="POST" action="{{ url_for('simpan_pemeriksaan_ibu') }}" id="formIbu">
+    <form method="POST" action="{{ url_for('kader.simpan_pemeriksaan_ibu') }}" id="formIbu" onsubmit="return preventDuplicateMaternalSubmit(this)">
       <!-- Pilih Ibu Hamil -->
       <div class="form-group">
         <label class="form-label" for="selectIbu">Pilih Ibu Hamil Terdaftar *</label>
@@ -43,51 +43,51 @@
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Tanggal Pemeriksaan *</label>
-          <input type="date" class="form-control" name="tanggal_pemeriksaan" value="{{ today_iso }}" required>
+          <input type="date" class="form-control" name="tanggal_pemeriksaan" value="{{ today_iso }}" max="{{ today_iso }}" required>
         </div>
         <div class="form-group">
           <label class="form-label">Usia Kehamilan (Minggu) *</label>
-          <input type="number" class="form-control" id="inputMinggu" name="usia_kehamilan_minggu" placeholder="contoh: 24" required min="1" max="44">
+          <input type="number" class="form-control" id="inputMinggu" name="usia_kehamilan_minggu" placeholder="contoh: 24" required min="1" max="45">
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Berat Badan Ibu (kg) *</label>
-          <input type="number" step="0.1" class="form-control" name="berat_kg" placeholder="contoh: 58.5" required>
+          <input type="number" inputmode="decimal" step="0.01" min="20" max="300" class="form-control" name="berat_kg" placeholder="contoh: 58.5" required>
         </div>
         <div class="form-group">
           <label class="form-label">Lingkar Lengan Atas / LILA (cm) *</label>
-          <input type="number" step="0.1" class="form-control" id="inputLila" name="lila_cm" placeholder="contoh: 24.5" required oninput="calculateLiveMaternalRisk()">
+          <input type="number" inputmode="decimal" step="0.1" min="5" max="80" class="form-control" id="inputLila" name="lila_cm" placeholder="contoh: 24.5" required oninput="calculateLiveMaternalRisk()">
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Tekanan Darah Sistol (mmHg) *</label>
-          <input type="number" class="form-control" id="inputSistol" name="sistol" placeholder="contoh: 110" required oninput="calculateLiveMaternalRisk()">
+          <input type="number" inputmode="numeric" min="50" max="300" class="form-control" id="inputSistol" name="sistol" placeholder="contoh: 110" required oninput="calculateLiveMaternalRisk()">
         </div>
         <div class="form-group">
           <label class="form-label">Tekanan Darah Diastol (mmHg) *</label>
-          <input type="number" class="form-control" id="inputDiastol" name="diastol" placeholder="contoh: 75" required oninput="calculateLiveMaternalRisk()">
+          <input type="number" inputmode="numeric" min="30" max="200" class="form-control" id="inputDiastol" name="diastol" placeholder="contoh: 75" required oninput="calculateLiveMaternalRisk()">
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Kadar Hemoglobin Hb (g/dL) *</label>
-          <input type="number" step="0.1" class="form-control" id="inputHb" name="hb_gdl" placeholder="contoh: 11.5" required oninput="calculateLiveMaternalRisk()">
+          <input type="number" inputmode="decimal" step="0.1" min="3" max="25" class="form-control" id="inputHb" name="hb_gdl" placeholder="contoh: 11.5" required oninput="calculateLiveMaternalRisk()">
         </div>
         <div class="form-group">
           <label class="form-label">Tinggi Fundus Uteri / TFU (cm)</label>
-          <input type="number" step="0.1" class="form-control" name="tfu_cm" placeholder="contoh: 22.0">
+          <input type="number" inputmode="decimal" step="0.1" min="1" max="60" class="form-control" name="tfu_cm" placeholder="contoh: 22.0">
         </div>
       </div>
 
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Denyut Jantung Janin / DJJ (bpm)</label>
-          <input type="number" class="form-control" name="djj_bpm" placeholder="contoh: 140">
+          <input type="number" inputmode="numeric" min="50" max="250" class="form-control" name="djj_bpm" placeholder="contoh: 140">
         </div>
         <div class="form-group">
           <label class="form-label">Pemberian Tablet Tambah Darah (Fe)</label>
@@ -96,6 +96,12 @@
             <option value="Belum diberikan">Belum diberikan</option>
           </select>
         </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputJadwalIbu">Jadwal Kontrol ANC Berikutnya (Opsional)</label>
+        <input type="date" class="form-control" id="inputJadwalIbu" name="jadwal_berikutnya">
+        <small style="color: var(--text-muted); font-size: 0.72rem;">Kosongkan untuk otomatis +28 hari (+14 hari jika risiko tinggi).</small>
       </div>
 
       <div class="form-group">
@@ -160,7 +166,7 @@
 
 <!-- Riwayat Pemeriksaan Ibu Hamil -->
 <div class="card">
-  <div class="card-header">
+  <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
     <div>
       <div class="card-title">
         <i class="fas fa-list-check"></i>
@@ -168,10 +174,14 @@
       </div>
       <div class="card-subtitle">Menampilkan {{ riwayat_ibu | length }} riwayat pemeriksaan ANC</div>
     </div>
+    <div class="table-search-wrap">
+      <i class="fas fa-search" aria-hidden="true"></i>
+      <input type="search" id="searchRiwayatIbu" class="form-control table-search-input" data-table-search="tableRiwayatIbu" placeholder="Cari berdasarkan nama atau ID..." aria-label="Cari riwayat ibu hamil berdasarkan nama atau ID">
+    </div>
   </div>
 
   <div class="table-responsive">
-    <table class="modern-table">
+    <table class="modern-table" id="tableRiwayatIbu">
       <thead>
         <tr>
           <th>Tanggal</th>
@@ -189,9 +199,9 @@
       </thead>
       <tbody>
         {% for r in riwayat_ibu %}
-        <tr>
+        <tr data-search="{{ r.id_peserta }} {{ r.nama }}">
           <td><strong>{{ r.tanggal_str }}</strong></td>
-          <td><strong>{{ r.nama or r.id_peserta }}</strong></td>
+          <td><code>{{ r.id_peserta }}</code> <strong>{{ r.nama or r.id_peserta }}</strong></td>
           <td>{{ r.usia_kehamilan_minggu }} mgg</td>
           <td>{{ r.berat_kg }} kg</td>
           <td>{{ r.lila_cm }} cm</td>
@@ -227,6 +237,21 @@
     </table>
   </div>
 </div>
+
+<script>
+function preventDuplicateMaternalSubmit(form) {
+  if (form.dataset.submitting === 'true') return false;
+  if (!form.reportValidity()) return false;
+  form.dataset.submitting = 'true';
+  var submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.setAttribute('aria-busy', 'true');
+    submitButton.querySelector('span').textContent = 'Menyimpan pemeriksaan…';
+  }
+  return true;
+}
+</script>
 {% endblock %}
 
 {% block extra_scripts %}

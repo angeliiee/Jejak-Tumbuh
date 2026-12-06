@@ -3,109 +3,153 @@
 {% block title %}Pusat Edukasi Posyandu — JEJAK TUMBUH{% endblock %}
 
 {% block content %}
-<div class="card-header" style="margin-bottom: 24px; border-bottom: none; padding-bottom: 0;">
+<div class="card-header" style="margin-bottom: 18px; border-bottom: none; padding-bottom: 0; flex-wrap: wrap; gap: 12px;">
   <div>
     <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--dark-brown);">📚 Pusat Edukasi Kesehatan & Gizi</h2>
-    <p style="color: var(--text-secondary); margin-top: 4px;">Panduan praktis nutrisi balita, pencegahan stunting, jadwal imunisasi, dan perawatan kehamilan sehat.</p>
+    <p style="color: var(--text-secondary); margin-top: 4px;">
+      {% if session.get('user_role') == 'Orang Tua Balita' %}
+        Materi edukasi khusus tumbuh kembang Balita dan panduan kesehatan Umum Posyandu.
+      {% elif session.get('user_role') == 'Ibu Hamil' %}
+        Materi edukasi khusus perawatan Ibu Hamil dan panduan kesehatan Umum Posyandu.
+      {% else %}
+        Panduan praktis nutrisi balita, pencegahan stunting, jadwal imunisasi, dan perawatan kehamilan sehat.
+      {% endif %}
+    </p>
+  </div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;" aria-label="Filter kategori edukasi">
+    {% for cat in allowed_filter_tabs %}
+      <a href="{{ url_for('shared.edukasi_view') if selected_kategori == cat else url_for('shared.edukasi_view', kategori=cat) }}" class="btn btn-sm {% if selected_kategori == cat %}btn-primary{% else %}btn-secondary{% endif %}">{{ cat }}</a>
+    {% endfor %}
   </div>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px;">
-  <!-- Card 1: Pencegahan Stunting -->
+{% if builtin_articles %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px;">
+  {% for card in builtin_articles %}
   <div class="card">
-    <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--green-light); color: var(--green); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 16px;">
-      <i class="fas fa-seedling"></i>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px;">
+      <div style="width: 48px; height: 48px; border-radius: 12px; background: {{ card.icon_bg }}; color: {{ card.icon_color }}; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">
+        <i class="{{ card.icon_class }}"></i>
+      </div>
+      <span class="badge badge-mocha">{{ card.kategori }}</span>
     </div>
     <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--dark-brown); margin-bottom: 8px;">
-      Pencegahan Stunting (1.000 HPK)
+      {{ card.judul }}
     </h3>
     <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
-      1.000 Hari Pertama Kehidupan (sejak janin hingga usia 2 tahun) adalah periode emas pertumbuhan otak dan organ vital.
+      {{ card.ringkasan }}
     </p>
     <ul style="font-size: 0.82rem; color: var(--text-secondary); padding-left: 18px; line-height: 1.7;">
-      <li>ASI Eksklusif selama 6 bulan pertama tanpa tambahan makanan.</li>
-      <li>Berikan MP-ASI kaya protein hewani (telur, ikan, daging) mulai usia 6 bulan.</li>
-      <li>Rutin timbang dan ukur panjang badan setiap bulan di Posyandu.</li>
-      <li>Jaga kebersihan air minum dan sanitasi lingkungan rumah tangga.</li>
+      {% for item in card.poin %}
+        <li>{{ item | safe }}</li>
+      {% endfor %}
     </ul>
   </div>
-
-  <!-- Card 2: Panduan MP-ASI -->
-  <div class="card">
-    <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--amber-light); color: var(--amber); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 16px;">
-      <i class="fas fa-bowl-food"></i>
-    </div>
-    <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--dark-brown); margin-bottom: 8px;">
-      Tahapan MP-ASI Berkelanjutan
-    </h3>
-    <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
-      Tekstur, frekuensi, dan porsi makanan pendamping ASI harus disesuaikan secara bertahap sesuai usia anak.
-    </p>
-    <ul style="font-size: 0.82rem; color: var(--text-secondary); padding-left: 18px; line-height: 1.7;">
-      <li><strong>Usia 6–8 Bulan:</strong> Puree / bubur saring lembut, 2–3 kali sehari, 2–3 sendok makan bertahap hingga 1/2 mangkok.</li>
-      <li><strong>Usia 9–11 Bulan:</strong> Makanan cincang halus (minced) / finger food, 3–4 kali sehari, 1/2 mangkok.</li>
-      <li><strong>Usia 12–23 Bulan:</strong> Makanan keluarga bertekstur, 3–4 kali makan utama + 1–2 kali selingan sehat.</li>
-    </ul>
-  </div>
-
-  <!-- Card 3: Imunisasi Lengkap -->
-  <div class="card">
-    <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--blue-light); color: var(--blue); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 16px;">
-      <i class="fas fa-syringe"></i>
-    </div>
-    <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--dark-brown); margin-bottom: 8px;">
-      Jadwal Imunisasi Dasar Balita
-    </h3>
-    <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
-      Imunisasi memberikan perlindungan antibodi spesifik terhadap penyakit berbahaya seperti polio, campak, dan difteri.
-    </p>
-    <ul style="font-size: 0.82rem; color: var(--text-secondary); padding-left: 18px; line-height: 1.7;">
-      <li><strong>0 Bulan:</strong> Hepatitis B0 (HB0).</li>
-      <li><strong>1 Bulan:</strong> BCG dan Polio 1.</li>
-      <li><strong>2 Bulan:</strong> DPT-HB-Hib 1, Polio 2, PCV 1, Rotavirus 1.</li>
-      <li><strong>3 Bulan:</strong> DPT-HB-Hib 2, Polio 3, PCV 2, Rotavirus 2.</li>
-      <li><strong>4 Bulan:</strong> DPT-HB-Hib 3, Polio 4, IPV 1, Rotavirus 3.</li>
-      <li><strong>9 Bulan:</strong> Campak-Rubella (MR) dan IPV 2.</li>
-    </ul>
-  </div>
-
-  <!-- Card 4: Gizi Ibu Hamil -->
-  <div class="card">
-    <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--primary-light); color: var(--mocha-dark); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 16px;">
-      <i class="fas fa-person-pregnant"></i>
-    </div>
-    <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--dark-brown); margin-bottom: 8px;">
-      Nutrisi Esensial Ibu Hamil
-    </h3>
-    <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
-      Pemenuhan mikronutrien ibu hamil mencegah bayi lahir dengan Berat Badan Lahir Rendah (BBLR) dan risiko KEK.
-    </p>
-    <ul style="font-size: 0.82rem; color: var(--text-secondary); padding-left: 18px; line-height: 1.7;">
-      <li>Minum minimal 90 tablet tambah darah (Fe) selama masa kehamilan.</li>
-      <li>Konsumsi makanan kaya asam folat (bayam, brokoli, kacang-kacangan, telur).</li>
-      <li>Pastikan kenaikan berat badan ibu bertahap sesuai IMT pra-kehamilan.</li>
-      <li>Cukupi asupan kalsium dari susu, tahu, tempe, dan ikan teri untuk tulang janin.</li>
-    </ul>
-  </div>
-
-  <!-- Card 5: Tanda Bahaya Kehamilan -->
-  <div class="card">
-    <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--red-light); color: var(--red); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 16px;">
-      <i class="fas fa-triangle-exclamation"></i>
-    </div>
-    <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--dark-brown); margin-bottom: 8px;">
-      Tanda Bahaya Kehamilan Segera Rujuk
-    </h3>
-    <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
-      Jika mengalami salah satu tanda berikut, segera periksakan ke Bidan Desa, Puskesmas, atau Rumah Sakit terdekat:
-    </p>
-    <ul style="font-size: 0.82rem; color: var(--text-secondary); padding-left: 18px; line-height: 1.7;">
-      <li>Perdarahan pada jalan lahir (sedikit maupun banyak).</li>
-      <li>Bengkak pada kaki, tangan, dan wajah disertai pusing hebat atau pandangan kabur.</li>
-      <li>Demam tinggi atau menggigil.</li>
-      <li>Air ketuban keluar sebelum waktunya.</li>
-      <li>Gerakan janin berkurang atau tidak terasa sama sekali.</li>
-    </ul>
-  </div>
+  {% endfor %}
 </div>
+{% endif %}
+
+{% if dynamic_articles %}
+<section style="margin-top:24px;">
+  <div class="card-title" style="margin:0 0 14px;"><i class="fas fa-book-open"></i><span>Materi Edukasi Posyandu</span></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;">
+    {% for article in dynamic_articles %}
+    <article class="card">
+      <span class="badge badge-mocha">{{ 'Umum (Gizi)' if article.kategori == 'Gizi' else (article.kategori or 'Umum') }}</span>
+      <h3 style="font-size:1.1rem;font-weight:800;color:var(--dark-brown);margin:12px 0 8px;">{{ article.judul }}</h3>
+      {% if article.ringkasan %}<p style="color:var(--text-secondary);font-size:.85rem;line-height:1.55;margin-bottom:12px;">{{ article.ringkasan }}</p>{% endif %}
+      <div style="color:var(--text-secondary);font-size:.86rem;line-height:1.65;white-space:pre-line;">{{ article.konten or '' }}</div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not builtin_articles and not dynamic_articles %}
+<div class="card" style="text-align: center; padding: 36px 20px;">
+  <h3 style="color: var(--dark-brown); font-size: 1.05rem; margin-bottom: 6px;">Belum ada materi untuk kategori ini</h3>
+  <p style="color: var(--text-secondary); font-size: 0.85rem;">Silakan pilih tab kategori lain atau tampilkan semua materi yang tersedia untuk akun Anda.</p>
+</div>
+{% endif %}
+
+{% if session.get('user_role') == 'Kader' %}
+<section class="card" style="margin-top:24px;">
+  <div class="card-header">
+    <div>
+      <div class="card-title"><i class="fas fa-pen-to-square"></i><span>Kelola Konten Edukasi</span></div>
+      <div class="card-subtitle">Materi baru akan tampil sesuai sasaran kategori (Balita, Ibu Hamil, atau Umum) setelah berhasil disimpan ke Supabase.</div>
+    </div>
+  </div>
+  {% if edukasi_error %}<div class="alert alert-info" role="status">{{ edukasi_error }}</div>{% endif %}
+  <form method="post" action="{{ url_for('kader.simpan_edukasi') }}" style="display:grid;gap:12px;" onsubmit="return preventDuplicateEducationSubmit(this)">
+    <input type="hidden" name="id" value="{{ edit_article.id if edit_article else '' }}">
+    {% if not edit_article %}<input type="hidden" name="submission_id" value="{{ submission_id }}">{% endif %}
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="edukasiTitle">Judul materi *</label>
+        <input class="form-control" id="edukasiTitle" name="judul" maxlength="200" required value="{{ edit_article.judul if edit_article else '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edukasiCategory">Kategori *</label>
+        <select class="form-select" id="edukasiCategory" name="kategori" required>
+          {% set selected_category = edit_article.kategori if edit_article else '' %}
+          <option value="">Pilih kategori</option>
+          <option value="Balita" {% if selected_category == 'Balita' %}selected{% endif %}>Balita</option>
+          <option value="Ibu Hamil" {% if selected_category == 'Ibu Hamil' %}selected{% endif %}>Ibu Hamil</option>
+          <option value="Umum" {% if selected_category == 'Umum' %}selected{% endif %}>Umum</option>
+          {% if selected_category == 'Gizi' %}
+            <option value="Gizi" selected>Gizi (Kategori Lama)</option>
+          {% endif %}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="edukasiSummary">Ringkasan</label>
+      <textarea class="form-control" id="edukasiSummary" name="ringkasan" rows="2" maxlength="4000">{{ edit_article.ringkasan if edit_article else '' }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="edukasiContent">Isi materi *</label>
+      <textarea class="form-control" id="edukasiContent" name="konten" rows="6" required>{{ edit_article.konten if edit_article else '' }}</textarea>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk"></i><span>{{ 'Simpan Perubahan' if edit_article else 'Tambah Materi' }}</span></button>
+      {% if edit_article %}<a class="btn btn-secondary" href="{{ url_for('shared.edukasi_view') }}">Batal</a>{% endif %}
+    </div>
+  </form>
+
+  <div style="margin-top:24px;">
+    <h3 style="font-size:1rem;color:var(--dark-brown);margin-bottom:12px;">Materi yang dibuat oleh akun ini</h3>
+    {% for article in owned_articles %}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border-light);">
+        <div><strong>{{ article.judul }}</strong><div style="color:var(--text-muted);font-size:.8rem;">{{ article.kategori or 'Umum' }}</div></div>
+        <div style="display:flex;gap:8px;">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('shared.edukasi_view', ubah=article.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('kader.hapus_edukasi', record_id=article.id) }}" onsubmit="return confirm('Hapus materi ini?')">
+            <button type="submit" class="btn btn-secondary btn-sm">Hapus</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <p style="color:var(--text-muted);font-size:.85rem;">Belum ada materi yang dibuat oleh akun ini.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function preventDuplicateEducationSubmit(form) {
+  if (form.dataset.submitting === 'true') return false;
+  if (!form.reportValidity()) return false;
+  form.dataset.submitting = 'true';
+  var button = form.querySelector('button[type="submit"]');
+  if (button) {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    button.querySelector('span').textContent = 'Menyimpan materi…';
+  }
+  return true;
+}
+</script>
 {% endblock %}

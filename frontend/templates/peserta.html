@@ -23,7 +23,7 @@
     <span>Formulir Pendaftaran Peserta Baru</span>
   </div>
 
-  <form method="POST" action="{{ url_for('tambah_peserta_baru') }}">
+  <form method="POST" action="{{ url_for('kader.tambah_peserta_baru') }}">
     <div class="form-group">
       <label class="form-label">Jenis Peserta *</label>
       <select class="form-select" name="jenis_peserta" id="selectJenisPeserta" required onchange="toggleFormFields(this.value)">
@@ -34,56 +34,82 @@
 
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">Nama Lengkap Peserta *</label>
-        <input type="text" class="form-control" name="nama" placeholder="contoh: Muhammad Rizki" required>
+        <label class="form-label" id="labelNamaPeserta" for="namaPeserta">Nama Balita *</label>
+        <input type="text" class="form-control" id="namaPeserta" name="nama" placeholder="Nama lengkap peserta" required maxlength="150">
       </div>
       <div class="form-group">
-        <label class="form-label">Wilayah Dusun *</label>
-        <select class="form-select" name="alamat_dusun" required>
-          <option value="Melati">Dusun Melati</option>
-          <option value="Mawar">Dusun Mawar</option>
-          <option value="Kenanga">Dusun Kenanga</option>
-          <option value="Anggrek">Dusun Anggrek</option>
-        </select>
+        <label class="form-label" for="emailPeserta">Email orang tua (opsional)</label>
+        <input type="email" class="form-control" id="emailPeserta" name="email" placeholder="nama@email.com" maxlength="120">
       </div>
     </div>
 
     <!-- Khusus Balita -->
-    <div id="fieldsBalita">
+    <fieldset id="fieldsBalita" style="border:0;margin:0;padding:0;min-width:0;">
+      <legend class="form-label">Biodata Balita</legend>
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Jenis Kelamin *</label>
-          <select class="form-select" name="jenis_kelamin">
+          <select class="form-select" name="jenis_kelamin" required>
             <option value="Laki-laki">Laki-laki</option>
             <option value="Perempuan">Perempuan</option>
           </select>
         </div>
         <div class="form-group">
           <label class="form-label">Tanggal Lahir *</label>
-          <input type="date" class="form-control" name="tanggal_lahir" value="{{ today_iso }}">
+          <input type="date" class="form-control" name="tanggal_lahir" max="{{ today_iso }}" required onchange="updateUsiaBalita(this.value)">
         </div>
         <div class="form-group">
           <label class="form-label">Usia (Bulan) *</label>
-          <input type="number" step="0.1" class="form-control" name="usia_bulan" placeholder="contoh: 12">
+          <input type="number" step="0.1" class="form-control" id="usiaBalita" name="usia_bulan" placeholder="Otomatis dari tanggal lahir" readonly required>
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Nama Orang Tua / Wali *</label>
-        <input type="text" class="form-control" name="nama_orang_tua" placeholder="contoh: Ibu Dewi Kusuma">
+        <label class="form-label">Nama Ayah / Orang Tua *</label>
+        <input type="text" class="form-control" name="nama_orang_tua" placeholder="Nama ayah atau orang tua balita" required maxlength="150">
       </div>
-    </div>
+    </fieldset>
 
     <!-- Khusus Ibu Hamil -->
-    <div id="fieldsIbuHamil" style="display: none;">
+    <fieldset id="fieldsIbuHamil" disabled style="display:none;border:0;margin:0;padding:0;min-width:0;">
+      <legend class="form-label">Biodata Ibu Hamil</legend>
+      <div class="form-group">
+        <label class="form-label">Nama Suami / Pendamping *</label>
+        <input type="text" class="form-control" name="nama_suami" placeholder="Nama suami atau pendamping" required maxlength="150">
+      </div>
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Usia Ibu (Tahun) *</label>
-          <input type="number" class="form-control" name="usia_ibu_tahun" placeholder="contoh: 28">
+          <input type="number" class="form-control" name="usia_ibu_tahun" min="10" max="60" required placeholder="contoh: 28">
         </div>
         <div class="form-group">
           <label class="form-label">Usia Kehamilan Saat Ini (Minggu) *</label>
-          <input type="number" class="form-control" name="usia_kehamilan_minggu" placeholder="contoh: 16">
+          <input type="number" class="form-control" name="usia_kehamilan_minggu" min="1" max="45" required placeholder="contoh: 16">
         </div>
+      </div>
+    </fieldset>
+
+    <div class="form-group">
+      <label class="form-label" for="alamatLengkapPeserta">Alamat lengkap *</label>
+      <input type="text" class="form-control" id="alamatLengkapPeserta" name="alamat_lengkap" placeholder="Nama jalan, nomor rumah, atau patokan" required maxlength="240">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="rtPeserta">RT *</label>
+        <input type="text" class="form-control" id="rtPeserta" name="rt" required maxlength="10">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="rwPeserta">RW *</label>
+        <input type="text" class="form-control" id="rwPeserta" name="rw" required maxlength="10">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="dusunPeserta">Dusun *</label>
+        <select class="form-select" id="dusunPeserta" name="alamat_dusun" required>
+          <option value="">Pilih dusun</option>
+          <option value="Melati">Dusun Melati</option>
+          <option value="Mawar">Dusun Mawar</option>
+          <option value="Kenanga">Dusun Kenanga</option>
+          <option value="Anggrek">Dusun Anggrek</option>
+        </select>
       </div>
     </div>
 
@@ -98,15 +124,23 @@
   </form>
 </div>
 
-<!-- Tabel Daftar Peserta -->
+<!-- Filter & Tabel Daftar Peserta -->
 <div class="card">
-  <div class="card-header">
+  <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
     <div class="card-title">
       <i class="fas fa-address-book"></i>
       <span>Daftar Peserta Terdaftar ({{ peserta_list | length }} Peserta)</span>
     </div>
-    <div style="display: flex; gap: 8px;">
-      <input type="text" id="filterPesertaInput" class="form-control" style="width: 240px; padding: 6px 12px; font-size: 0.82rem;" placeholder="Cari nama atau ID..." onkeyup="filterPesertaTable()">
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+      <div class="filter-pills-row">
+        <a href="{{ url_for('kader.peserta_list', jenis='Semua', q=search_query) }}" class="filter-pill-link {% if selected_jenis == 'Semua' %}active{% endif %}">Semua</a>
+        <a href="{{ url_for('kader.peserta_list', jenis='Balita', q=search_query) }}" class="filter-pill-link {% if selected_jenis == 'Balita' %}active{% endif %}">Balita</a>
+        <a href="{{ url_for('kader.peserta_list', jenis='Ibu Hamil', q=search_query) }}" class="filter-pill-link {% if selected_jenis == 'Ibu Hamil' %}active{% endif %}">Ibu Hamil</a>
+      </div>
+      <div class="table-search-wrap">
+        <i class="fas fa-search" aria-hidden="true"></i>
+        <input type="search" id="filterPesertaInput" class="form-control table-search-input" data-table-search="tablePeserta" value="{{ search_query or '' }}" placeholder="Cari berdasarkan nama atau ID..." aria-label="Cari peserta berdasarkan nama atau ID" oninput="filterPesertaTable()">
+      </div>
     </div>
   </div>
 
@@ -121,11 +155,12 @@
           <th>Jenis Kelamin</th>
           <th>Orang Tua / Kontak</th>
           <th>Dusun</th>
+          <th style="text-align: right;">Aksi</th>
         </tr>
       </thead>
       <tbody>
         {% for p in peserta_list %}
-        <tr>
+        <tr data-search="{{ p.id_peserta }} {{ p.nama }}">
           <td><code>{{ p.id_peserta }}</code></td>
           <td><strong>{{ p.nama }}</strong></td>
           <td>
@@ -145,10 +180,100 @@
           <td>{{ p.jenis_kelamin or '-' }}</td>
           <td>{{ p.nama_orang_tua or p.email or '-' }}</td>
           <td>{{ p.alamat_dusun or '-' }}</td>
+          <td style="text-align: right; white-space: nowrap;">
+            <button type="button" class="btn btn-secondary btn-sm"
+              data-id="{{ p.id_peserta }}"
+              data-jenis="{{ p.jenis_peserta }}"
+              data-nama="{{ p.nama }}"
+              data-dusun="{{ p.alamat_dusun or '' }}"
+              data-alamat="{{ p.alamat_lengkap or '' }}"
+              data-email="{{ p.email or '' }}"
+              data-ortu="{{ p.nama_orang_tua or '' }}"
+              data-usia-ibu="{{ p.usia_ibu_tahun or '' }}"
+              data-usia-hamil="{{ p.usia_kehamilan_minggu or '' }}"
+              onclick="openEditPesertaModal(this)"
+              title="Ubah biodata peserta">
+              <i class="fas fa-pen"></i> Edit
+            </button>
+            <form method="POST" action="{{ url_for('kader.hapus_peserta', id_peserta=p.id_peserta) }}" style="display: inline;" onsubmit="return confirm('Hapus peserta {{ p.nama }} ({{ p.id_peserta }}) beserta riwayat pemeriksaannya?')">
+              <button type="submit" class="btn btn-danger btn-sm" title="Hapus peserta">
+                <i class="fas fa-trash-alt"></i> Hapus
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 28px;">
+            Tidak ada peserta ditemukan untuk filter saat ini.
+          </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+</div>
+
+<!-- Modal Edit Biodata Peserta -->
+<div class="modal-backdrop" id="modalEditPeserta" hidden>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalEditPesertaTitle">
+    <div class="modal-header">
+      <h3 id="modalEditPesertaTitle" style="font-size:1.15rem;"><i class="fas fa-user-edit" style="color:var(--mocha); margin-right:8px;"></i>Ubah Biodata Peserta</h3>
+      <button type="button" class="modal-close-btn" aria-label="Tutup" onclick="closeEditPesertaModal()">&times;</button>
+    </div>
+    <form method="POST" id="formEditPeserta" action="">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="editNamaPeserta">Nama Peserta *</label>
+          <input type="text" class="form-control" id="editNamaPeserta" name="nama" required maxlength="150">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editEmailPeserta">Email</label>
+          <input type="email" class="form-control" id="editEmailPeserta" name="email" maxlength="120">
+        </div>
+      </div>
+      <div id="editFieldsBalita">
+        <div class="form-group">
+          <label class="form-label" for="editNamaOrtu">Nama Orang Tua</label>
+          <input type="text" class="form-control" id="editNamaOrtu" name="nama_orang_tua" maxlength="150">
+        </div>
+      </div>
+      <div id="editFieldsIbu" hidden>
+        <div class="form-group">
+          <label class="form-label" for="editNamaSuami">Nama Suami / Pendamping</label>
+          <input type="text" class="form-control" id="editNamaSuami" name="nama_suami" maxlength="150">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="editUsiaIbu">Usia Ibu (tahun)</label>
+            <input type="number" class="form-control" id="editUsiaIbu" name="usia_ibu_tahun" min="10" max="60">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editUsiaHamil">Usia Kehamilan (minggu)</label>
+            <input type="number" class="form-control" id="editUsiaHamil" name="usia_kehamilan_minggu" min="1" max="45">
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="editDusunPeserta">Dusun *</label>
+          <select class="form-select" id="editDusunPeserta" name="alamat_dusun" required>
+            <option value="Melati">Melati</option>
+            <option value="Mawar">Mawar</option>
+            <option value="Kenanga">Kenanga</option>
+            <option value="Anggrek">Anggrek</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="editAlamatPeserta">Alamat Lengkap</label>
+          <input type="text" class="form-control" id="editAlamatPeserta" name="alamat_lengkap" maxlength="240">
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:8px;">
+        <button type="button" class="btn btn-secondary" onclick="closeEditPesertaModal()">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}
@@ -168,28 +293,77 @@ function toggleFormPeserta() {
 function toggleFormFields(jenis) {
   var fBalita = document.getElementById('fieldsBalita');
   var fIbu = document.getElementById('fieldsIbuHamil');
+  var labelNama = document.getElementById('labelNamaPeserta');
   if (jenis === 'Balita') {
     fBalita.style.display = 'block';
     fIbu.style.display = 'none';
+    fBalita.disabled = false;
+    fIbu.disabled = true;
+    labelNama.textContent = 'Nama Balita *';
   } else {
     fBalita.style.display = 'none';
     fIbu.style.display = 'block';
+    fBalita.disabled = true;
+    fIbu.disabled = false;
+    labelNama.textContent = 'Nama Ibu Hamil *';
   }
 }
 
-function filterPesertaTable() {
-  var input = document.getElementById('filterPesertaInput').value.toLowerCase();
-  var table = document.getElementById('tablePeserta');
-  var trs = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+function updateUsiaBalita(value) {
+  var output = document.getElementById('usiaBalita');
+  if (!value) { output.value = ''; return; }
+  var parts = value.split('-').map(Number);
+  var lahir = new Date(parts[0], parts[1] - 1, parts[2]);
+  var now = new Date();
+  var months = (now.getFullYear() - lahir.getFullYear()) * 12 + now.getMonth() - lahir.getMonth() + (now.getDate() - lahir.getDate()) / 30.4375;
+  output.value = Math.max(0, months).toFixed(1);
+}
 
-  for (var i = 0; i < trs.length; i++) {
-    var text = trs[i].textContent.toLowerCase();
-    if (text.indexOf(input) > -1) {
-      trs[i].style.display = '';
-    } else {
-      trs[i].style.display = 'none';
-    }
+function filterPesertaTable() {
+  if (typeof window.filterTableByInput === 'function') {
+    window.filterTableByInput(document.getElementById('filterPesertaInput'));
   }
+}
+
+function openEditPesertaModal(btn) {
+  var id = btn.getAttribute('data-id');
+  var jenis = btn.getAttribute('data-jenis');
+  var form = document.getElementById('formEditPeserta');
+  form.action = '/kader/peserta/' + encodeURIComponent(id) + '/ubah';
+  document.getElementById('modalEditPesertaTitle').innerHTML = '<i class="fas fa-user-edit" style="color:var(--mocha); margin-right:8px;"></i>Ubah Biodata ' + id;
+  document.getElementById('editNamaPeserta').value = btn.getAttribute('data-nama') || '';
+  document.getElementById('editEmailPeserta').value = btn.getAttribute('data-email') || '';
+  document.getElementById('editAlamatPeserta').value = btn.getAttribute('data-alamat') || '';
+
+  var dusunSelect = document.getElementById('editDusunPeserta');
+  var dusunVal = btn.getAttribute('data-dusun') || 'Melati';
+  if (!Array.from(dusunSelect.options).some(function (o) { return o.value === dusunVal; })) {
+    var opt = document.createElement('option');
+    opt.value = dusunVal;
+    opt.textContent = dusunVal;
+    dusunSelect.appendChild(opt);
+  }
+  dusunSelect.value = dusunVal;
+
+  var balitaBox = document.getElementById('editFieldsBalita');
+  var ibuBox = document.getElementById('editFieldsIbu');
+  if (jenis === 'Ibu Hamil') {
+    balitaBox.hidden = true;
+    ibuBox.hidden = false;
+    document.getElementById('editNamaSuami').value = btn.getAttribute('data-ortu') || '';
+    document.getElementById('editUsiaIbu').value = btn.getAttribute('data-usia-ibu') || '';
+    document.getElementById('editUsiaHamil').value = btn.getAttribute('data-usia-hamil') || '';
+  } else {
+    balitaBox.hidden = false;
+    ibuBox.hidden = true;
+    document.getElementById('editNamaOrtu').value = btn.getAttribute('data-ortu') || '';
+  }
+
+  document.getElementById('modalEditPeserta').removeAttribute('hidden');
+}
+
+function closeEditPesertaModal() {
+  document.getElementById('modalEditPeserta').setAttribute('hidden', '');
 }
 </script>
 {% endblock %}

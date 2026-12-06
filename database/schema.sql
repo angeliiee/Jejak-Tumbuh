@@ -231,19 +231,34 @@ ALTER TABLE public.pemeriksaan_ibu_hamil ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.laporan ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.edukasi ENABLE ROW LEVEL SECURITY;
 
+CREATE OR REPLACE FUNCTION public.is_current_user_kader()
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.users AS u
+        WHERE u.id = auth.uid() AND u.role = 'Kader'
+    );
+$$;
+REVOKE ALL ON FUNCTION public.is_current_user_kader() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_current_user_kader() TO anon, authenticated;
+
 -- Kebijakan Akses:
 -- 1. Users: Pengguna dapat membaca & mengupdate akunnya sendiri; Kader dapat melihat semua akun.
 DROP POLICY IF EXISTS "Users Read Policy" ON public.users;
 CREATE POLICY "Users Read Policy" ON public.users FOR SELECT USING (
     auth.uid() = id OR
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'Kader') OR
+    public.is_current_user_kader() OR
     auth.role() = 'anon'
 );
 
 DROP POLICY IF EXISTS "Users Insert Update Policy" ON public.users;
 CREATE POLICY "Users Insert Update Policy" ON public.users FOR ALL USING (
     auth.uid() = id OR
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'Kader') OR
+    public.is_current_user_kader() OR
     auth.role() = 'anon'
 ) WITH CHECK (true);
 
@@ -252,7 +267,7 @@ DROP POLICY IF EXISTS "Peserta Access Policy" ON public.peserta;
 CREATE POLICY "Peserta Access Policy" ON public.peserta FOR ALL USING (
     auth.uid() = user_id OR
     EXISTS (SELECT 1 FROM public.orang_tua WHERE user_id = auth.uid() AND id_orang_tua = public.peserta.id_orang_tua) OR
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'Kader') OR
+    public.is_current_user_kader() OR
     auth.role() = 'anon'
 ) WITH CHECK (true);
 
@@ -260,7 +275,7 @@ CREATE POLICY "Peserta Access Policy" ON public.peserta FOR ALL USING (
 DROP POLICY IF EXISTS "Orang Tua Access Policy" ON public.orang_tua;
 CREATE POLICY "Orang Tua Access Policy" ON public.orang_tua FOR ALL USING (
     auth.uid() = user_id OR
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'Kader') OR
+    public.is_current_user_kader() OR
     auth.role() = 'anon'
 ) WITH CHECK (true);
 
@@ -274,7 +289,7 @@ CREATE POLICY "Pemeriksaan Balita Policy" ON public.pemeriksaan_balita FOR ALL U
             EXISTS (SELECT 1 FROM public.orang_tua o WHERE o.user_id = auth.uid() AND o.id_orang_tua = p.id_orang_tua)
         )
     ) OR
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'Kader') OR
+    public.is_current_user_kader() OR
     auth.role() = 'anon'
 ) WITH CHECK (true);
 
@@ -285,7 +300,7 @@ CREATE POLICY "Pemeriksaan Ibu Policy" ON public.pemeriksaan_ibu_hamil FOR ALL U
         SELECT 1 FROM public.peserta p
         WHERE p.id_peserta = public.pemeriksaan_ibu_hamil.id_peserta AND p.user_id = auth.uid()
     ) OR
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'Kader') OR
+    public.is_current_user_kader() OR
     auth.role() = 'anon'
 ) WITH CHECK (true);
 
@@ -296,3 +311,13 @@ CREATE POLICY "Laporan Policy" ON public.laporan FOR ALL USING (true) WITH CHECK
 -- 7. Edukasi: Semua pengguna dapat membaca artikel edukasi.
 DROP POLICY IF EXISTS "Edukasi Read Policy" ON public.edukasi;
 CREATE POLICY "Edukasi Read Policy" ON public.edukasi FOR SELECT USING (true);
+
+-- Pengelolaan materi edukasi (mendukung integrasi web app via API key & sesi terautentikasi)
+DROP POLICY IF EXISTS "Edukasi Kader Insert Policy" ON public.edukasi;
+DROP POLICY IF EXISTS "Edukasi Kader Update Policy" ON public.edukasi;
+DROP POLICY IF EXISTS "Edukasi Kader Delete Policy" ON public.edukasi;
+DROP POLICY IF EXISTS "Edukasi All Policy" ON public.edukasi;
+CREATE POLICY "Edukasi All Policy" ON public.edukasi FOR ALL USING (true) WITH CHECK (true);
+
+-- Pastikan PostgREST memuat ulang schema cache setelah tabel dan policy dibuat
+NOTIFY pgrst, 'reload schema';

@@ -6,7 +6,7 @@ pencarian, pembaruan, dan relasi langsung dengan user ID akun Supabase.
 from datetime import date
 from typing import Optional, Dict, Any, Tuple, List
 import pandas as pd
-from .connection import get_supabase_client, is_connected, load_local_csv, save_local_csv
+from .connection import get_db_status, get_supabase_client, is_connected, load_local_csv, save_local_csv
 from .users import update_user_profile
 
 
@@ -16,10 +16,10 @@ def get_all_peserta() -> pd.DataFrame:
     if is_connected() and client:
         try:
             res = client.table("peserta").select("*").order("id_peserta").execute()
-            if res.data:
-                return pd.DataFrame(res.data)
+            return pd.DataFrame(res.data or [])
         except Exception as e:
             print(f"[Supabase] Error get_all_peserta: {e}")
+            return pd.DataFrame()
 
     df = load_local_csv("peserta")
     if not df.empty and "no_hp" in df.columns:
@@ -41,6 +41,7 @@ def get_peserta_by_id(id_peserta: str) -> Optional[Dict[str, Any]]:
                 return res.data[0]
         except Exception as e:
             print(f"[Supabase] Error get_peserta_by_id: {e}")
+        return None
 
     df = get_all_peserta()
     if not df.empty and "id_peserta" in df.columns:
@@ -62,6 +63,7 @@ def get_peserta_by_user_id(user_id: str) -> Optional[Dict[str, Any]]:
                 return res.data[0]
         except Exception as e:
             print(f"[Supabase] Error get_peserta_by_user_id: {e}")
+        return None
 
     df = get_all_peserta()
     if not df.empty and "user_id" in df.columns:
@@ -148,13 +150,27 @@ def generate_next_id(prefix: str) -> str:
             max_num = int(nums.max()) if pd.notna(nums.max()) else 0
 
     if prefix == "ORT":
-        ortu_df = load_local_csv("orang_tua")
-        if not ortu_df.empty and "id_orang_tua" in ortu_df.columns:
-            matches_o = ortu_df[ortu_df["id_orang_tua"].astype(str).str.startswith("ORT")]
-            if not matches_o.empty:
-                nums = pd.to_numeric(matches_o["id_orang_tua"].astype(str).str[3:], errors="coerce")
-                if pd.notna(nums.max()):
-                    max_num = max(max_num, int(nums.max()))
+        client = get_supabase_client()
+        if is_connected() and client:
+            try:
+                ortu_res = client.table("orang_tua").select("id_orang_tua").execute()
+                if ortu_res.data:
+                    ortu_df_sup = pd.DataFrame(ortu_res.data)
+                    matches_o = ortu_df_sup[ortu_df_sup["id_orang_tua"].astype(str).str.startswith("ORT")]
+                    if not matches_o.empty:
+                        nums = pd.to_numeric(matches_o["id_orang_tua"].astype(str).str[3:], errors="coerce")
+                        if pd.notna(nums.max()):
+                            max_num = max(max_num, int(nums.max()))
+            except Exception:
+                pass
+        else:
+            ortu_df = load_local_csv("orang_tua")
+            if not ortu_df.empty and "id_orang_tua" in ortu_df.columns:
+                matches_o = ortu_df[ortu_df["id_orang_tua"].astype(str).str.startswith("ORT")]
+                if not matches_o.empty:
+                    nums = pd.to_numeric(matches_o["id_orang_tua"].astype(str).str[3:], errors="coerce")
+                    if pd.notna(nums.max()):
+                        max_num = max(max_num, int(nums.max()))
 
     return f"{prefix}{max_num + 1:03d}"
 
@@ -369,6 +385,8 @@ def create_peserta(data: Dict[str, Any]) -> Tuple[bool, str, Optional[str]]:
     """Mendaftarkan peserta baru oleh Kader posyandu."""
     jenis = data.get("jenis_peserta", "").strip()
     nama = data.get("nama", "").strip()
+    if jenis not in {"Balita", "Ibu Hamil"}:
+        return False, "Jenis peserta tidak valid.", None
     if not nama:
         return False, "Nama peserta wajib diisi.", None
 
@@ -382,7 +400,7 @@ def create_peserta(data: Dict[str, Any]) -> Tuple[bool, str, Optional[str]]:
         "nama": nama,
         "alamat_dusun": data.get("alamat_dusun", "Melati"),
         "alamat_lengkap": data.get("alamat_lengkap", ""),
-        "email": data.get("email", "").strip() or f"{new_pid.lower()}@posyandu.id",
+        "email": data.get("email", "").strip() or None,
         "status": "Terdaftar",
         "tanggal_daftar": today,
     }
@@ -393,7 +411,8 @@ def create_peserta(data: Dict[str, Any]) -> Tuple[bool, str, Optional[str]]:
         record["usia_bulan"] = float(data.get("usia_bulan", 0))
         record["jenis_kelamin"] = data.get("jenis_kelamin", "Laki-laki")
         record["nama_orang_tua"] = data.get("nama_orang_tua", "").strip()
-        record["id_orang_tua"] = data.get("id_orang_tua", "") or generate_next_id("ORT")
+        # Pendaftaran kader tidak membuat baris orang_tua baru; jaga FK nullable.
+        record["id_orang_tua"] = None
     else:
         record["nama_orang_tua"] = data.get("nama_suami", "").strip()
         record["usia_ibu_tahun"] = int(data.get("usia_ibu_tahun", 28))
@@ -407,6 +426,7 @@ def create_peserta(data: Dict[str, Any]) -> Tuple[bool, str, Optional[str]]:
             return True, f"Peserta berhasil didaftarkan di Supabase dengan ID {new_pid}.", new_pid
         except Exception as e:
             print(f"[Supabase] Error create_peserta: {e}")
+            return False, "Data peserta belum tersimpan di Supabase. Periksa koneksi dan izin tabel, lalu coba lagi.", None
 
     df = load_local_csv("peserta")
     new_df = pd.concat([df, pd.DataFrame([record])], ignore_index=True)
@@ -425,6 +445,10 @@ def update_peserta(id_peserta: str, data: Dict[str, Any]) -> Tuple[bool, str]:
             return True, f"Data peserta {pid} berhasil diperbarui di Supabase."
         except Exception as e:
             print(f"[Supabase] Error update_peserta: {e}")
+            return False, f"Gagal memperbarui data peserta {pid} di Supabase: {e}"
+
+    if get_db_status().get("status") != "offline_local":
+        return False, "Supabase belum terhubung. Pembaruan data peserta dibatalkan."
 
     df = load_local_csv("peserta")
     if not df.empty and "id_peserta" in df.columns:
@@ -448,10 +472,23 @@ def delete_peserta(id_peserta: str) -> Tuple[bool, str]:
             return True, f"Peserta {pid} berhasil dihapus dari Supabase."
         except Exception as e:
             print(f"[Supabase] Error delete_peserta: {e}")
+            return False, f"Gagal menghapus peserta {pid} dari Supabase: {e}"
+
+    if get_db_status().get("status") != "offline_local":
+        return False, "Supabase belum terhubung. Penghapusan data peserta dibatalkan."
 
     df = load_local_csv("peserta")
     if not df.empty and "id_peserta" in df.columns:
-        df = df[df["id_peserta"].astype(str).str.upper() != pid]
+        exists_mask = df["id_peserta"].astype(str).str.upper() == pid
+        if not exists_mask.any():
+            return False, f"Peserta {pid} tidak ditemukan."
+        df = df[~exists_mask]
         save_local_csv("peserta", df)
+        for exam_tbl in ("pemeriksaan_balita", "pemeriksaan_ibu_hamil"):
+            exam_df = load_local_csv(exam_tbl)
+            if not exam_df.empty and "id_peserta" in exam_df.columns:
+                filtered = exam_df[exam_df["id_peserta"].astype(str).str.upper() != pid]
+                if len(filtered) != len(exam_df):
+                    save_local_csv(exam_tbl, filtered)
         return True, f"Peserta {pid} berhasil dihapus."
     return False, f"Peserta {pid} tidak ditemukan."
