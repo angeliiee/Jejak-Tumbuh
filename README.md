@@ -24,7 +24,6 @@
 9. [Panduan Penggunaan](#9-panduan-penggunaan)
 10. [Akun Demo](#10-akun-demo)
 11. [Pengujian](#11-pengujian)
-12. [Pemecahan Masalah](#12-pemecahan-masalah)
 
 ---
 
