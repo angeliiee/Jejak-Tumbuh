@@ -137,6 +137,8 @@ def get_supabase_client():
         print("[DB CHECK] Koneksi gagal:", type(e).__name__)
 
     _connection_checked = True
+    print("[DB CHECK] STATUS:", _connection_status)
+    print("[DB CHECK] ERROR:", _connection_error)
     return _supabase_client
 
 
