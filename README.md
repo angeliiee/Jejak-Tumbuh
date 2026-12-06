@@ -47,10 +47,10 @@ Link Web JEJAK TUMBUH:
 | No | Nama | NIM |
 |:---:|---|:---:|
 | 1 | Adinda Adelia Futri | 52250055 |
-| 2 | Angelica Florentina | 52250064 |
+| 2 | Angelica Florentina | 52250063 |
 | 3 | Kayla Aprilia | 52250057 |
-| 4 | Adinda Maiza Isfahani | — |
-| 5 | Naifah Edri Arta | — |
+| 4 | Adinda Maiza Isfahani | 52250074 |
+| 5 | Naifah Edria Arta | 52250056 |
 
 ---
 
@@ -280,14 +280,6 @@ python -X utf8 tests/test_suite.py
 Pengujian mencakup route, autentikasi, formulir pemeriksaan, serta ekspor PDF dan Excel menggunakan fixture terisolasi. Pengujian ini belum memverifikasi kredensial Supabase produksi, kebijakan RLS, maupun tampilan pada peramban dan perangkat nyata.
 
 ---
-
-## 12. Pemecahan Masalah
-
-| Gejala | Penyebab Umum | Solusi |
-|---|---|---|
-| Error `PGRST205` (tabel tidak ditemukan pada schema cache) | Skema database belum dijalankan | Jalankan `database/schema.sql` pada SQL Editor Supabase, lalu periksa dengan `tools/cek_koneksi_supabase.py` |
-| Ekspor laporan menampilkan error | Koneksi Supabase gagal atau tabel belum tersedia | Ekspor tidak menggunakan CSV lokal sebagai pengganti. Perbaiki koneksi terlebih dahulu. |
-| Tampilan landing tidak sesuai di perangkat seluler | Cache peramban | Muat ulang halaman dengan Ctrl+F5 |
 
 ---
 
