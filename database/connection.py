@@ -72,6 +72,8 @@ def get_supabase_client():
         return _supabase_client
 
     url, key = get_credentials()
+    print("[DB CHECK] SUPABASE_URL terbaca:", bool(url))
+    print("[DB CHECK] SUPABASE_KEY terbaca:", bool(key))
 
     # Validasi placeholder default
     if not url or not key or "your-project" in url or "your-publishable-key" in key:
@@ -132,6 +134,7 @@ def get_supabase_client():
         _connection_status = "error"
         _connection_error = str(e)
         _supabase_client = None
+        print("[DB CHECK] Koneksi gagal:", type(e).__name__)
 
     _connection_checked = True
     return _supabase_client
