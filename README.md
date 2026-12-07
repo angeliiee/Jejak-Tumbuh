@@ -37,7 +37,7 @@ Aplikasi ini dikembangkan sebagai proyek akhir mata kuliah pada Program Studi Sa
 
 ## 2. Link Web
 
-Link Web JEJAK TUMBUH: 
+Link Web JEJAK TUMBUH: https://jejak-tumbuh.vercel.app/
 
 ---
 
