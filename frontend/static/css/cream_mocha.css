@@ -1043,3 +1043,141 @@ p { color: var(--text-secondary); }
     color: var(--dark-brown);
   }
 }
+
+/* ─── SEARCHABLE DROPDOWN (SCOPED) ────────────────────────── */
+.ss-wrapper {
+  position: relative;
+  width: 100%;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.ss-native-select {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  pointer-events: none !important;
+  left: 0;
+  bottom: 0;
+}
+
+.ss-input {
+  width: 100%;
+  padding-right: 36px !important;
+  cursor: text;
+  text-overflow: ellipsis;
+}
+
+.ss-wrapper.ss-has-placeholder:not(.ss-open) .ss-input {
+  color: var(--text-secondary);
+}
+
+.ss-wrapper.ss-open .ss-input {
+  border-color: var(--mocha);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.ss-input.ss-invalid {
+  border-color: #C62828;
+  box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.14);
+}
+
+.ss-wrapper.ss-disabled .ss-input {
+  background: var(--card-subtle);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.ss-chevron {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.2s ease, color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ss-wrapper.ss-open .ss-chevron {
+  transform: translateY(-50%) rotate(180deg);
+  color: var(--mocha);
+}
+
+.ss-dropdown-panel {
+  position: fixed;
+  z-index: 2700;
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(70, 55, 46, 0.16);
+  overflow: hidden;
+}
+
+.ss-dropdown-panel[hidden] {
+  display: none;
+}
+
+.ss-dropdown-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.ss-option {
+  padding: 9px 12px;
+  font-size: 0.88rem;
+  color: var(--dark-brown);
+  border-radius: 8px;
+  cursor: pointer;
+  line-height: 1.35;
+  word-break: break-word;
+  transition: background-color 0.12s ease;
+}
+
+.ss-option.ss-option-placeholder {
+  color: var(--text-muted);
+}
+
+.ss-option.ss-highlighted,
+.ss-option:hover {
+  background: var(--card-subtle);
+}
+
+.ss-option.ss-selected {
+  background: var(--primary-light);
+  font-weight: 700;
+  color: var(--dark-brown);
+}
+
+.ss-empty {
+  padding: 14px 12px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .ss-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .ss-option {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+  }
+  .filter-controls-bar .ss-wrapper {
+    max-width: 100%;
+  }
+}
