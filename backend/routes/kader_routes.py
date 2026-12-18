@@ -5,12 +5,18 @@ Dashboard, Manajemen Peserta (CRUD), Pemeriksaan Balita & Ibu Hamil, Laporan, da
 from datetime import date, datetime
 import re
 import sys
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, make_response, redirect, render_template, request, session, url_for
 
 from backend.decorators import login_required, role_required
 import database
 from services.dashboard_service import build_kader_dashboard_data, chart_text, df_to_clean_records
-from services.report_service import calculate_rekap_stats, filter_frames_by_period
+from services.report_service import (
+    VISUAL_FIELDS,
+    build_custom_visualization,
+    build_report_payload,
+    calculate_rekap_stats,
+    filter_frames_by_period,
+)
 
 kader_bp = Blueprint("kader", __name__)
 
@@ -381,21 +387,47 @@ def laporan_view():
     i_df = database.get_pemeriksaan_ibu()
 
     b_df, i_df, periode_label, b_num, yr_num = filter_frames_by_period(b_df, i_df, sel_bulan, sel_tahun)
-    rekap_stats = _rekap_stats(b_df, i_df)
+    report_payload = build_report_payload(
+        b_df,
+        i_df,
+        periode_label,
+        dibuat_oleh=session.get("user_name", "Kader Posyandu"),
+    )
+    visual_dataset = request.args.get("visual_dataset", "balita")
+    visual_x = request.args.get("visual_x", "status_gizi")
+    visual_y = request.args.get("visual_y", "")
+    custom_visualization = build_custom_visualization(
+        b_df, i_df, visual_dataset, visual_x, visual_y
+    )
+    visual_dataset = custom_visualization["dataset"]
+    visual_x = custom_visualization["x_key"]
+    visual_y = custom_visualization["y_key"]
+    rekap_stats = report_payload["rekap"]
     riwayat_lap_df = database.get_all_laporan()
     riwayat_laporan = df_to_clean_records(riwayat_lap_df)
     db_status = database.get_db_status()
 
-    return render_template(
-        "laporan.html",
-        active_page="laporan",
-        rekap=rekap_stats,
-        riwayat_laporan=riwayat_laporan,
-        selected_bulan=b_num,
-        selected_tahun=yr_num,
-        selected_periode_str=periode_label,
-        db_status=db_status,
+    resp = make_response(
+        render_template(
+            "laporan.html",
+            active_page="laporan",
+            rekap=rekap_stats,
+            report=report_payload,
+            visual_fields=VISUAL_FIELDS,
+            visual_dataset=visual_dataset,
+            visual_x=visual_x,
+            visual_y=visual_y,
+            custom_visualization=custom_visualization,
+            riwayat_laporan=riwayat_laporan,
+            selected_bulan=b_num,
+            selected_tahun=yr_num,
+            selected_periode_str=periode_label,
+            db_status=db_status,
+        )
     )
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["Pragma"] = "no-cache"
+    return resp
 
 
 @kader_bp.route("/kader/laporan/simpan", methods=["POST"])

@@ -14,6 +14,7 @@ from services.dashboard_service import collect_calendar_events
 from services.export_utils import generate_excel_report, generate_pdf_report
 from services.report_service import (
     calculate_rekap_stats,
+    build_custom_visualization,
     filter_frames_by_period,
     format_report_error,
     report_requires_supabase,
@@ -60,7 +61,20 @@ def ekspor_excel():
         rekap_fn = _resolve_app_hook("_calculate_rekap_stats", calculate_rekap_stats)
         excel_fn = _resolve_app_hook("generate_excel_report", generate_excel_report)
         rekap_stats = rekap_fn(b_df, i_df)
-        buf = excel_fn(periode_label.replace("_", " "), b_df, i_df, rekap_stats)
+        custom_visualization = build_custom_visualization(
+            b_df,
+            i_df,
+            request.args.get("visual_dataset", "balita"),
+            request.args.get("visual_x", "status_gizi"),
+            request.args.get("visual_y", ""),
+        )
+        buf = excel_fn(
+            periode_label.replace("_", " "),
+            b_df,
+            i_df,
+            rekap_stats,
+            custom_visualization=custom_visualization,
+        )
         if not buf or buf.read(4) != b"PK\x03\x04":
             raise ValueError("Generator tidak menghasilkan berkas Excel yang valid.")
         buf.seek(0)
@@ -75,6 +89,7 @@ def ekspor_excel():
         as_attachment=True,
         download_name=filename,
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        max_age=0,
     )
 
 
@@ -103,12 +118,20 @@ def ekspor_pdf():
         rekap_fn = _resolve_app_hook("_calculate_rekap_stats", calculate_rekap_stats)
         pdf_fn = _resolve_app_hook("generate_pdf_report", generate_pdf_report)
         rekap_stats = rekap_fn(b_df, i_df)
+        custom_visualization = build_custom_visualization(
+            b_df,
+            i_df,
+            request.args.get("visual_dataset", "balita"),
+            request.args.get("visual_x", "status_gizi"),
+            request.args.get("visual_y", ""),
+        )
         buf = pdf_fn(
             periode_label,
             b_df,
             i_df,
             rekap_stats,
             dibuat_oleh=session.get("user_name", "Kader Posyandu"),
+            custom_visualization=custom_visualization,
         )
         if not buf or buf.read(4) != b"%PDF":
             raise ValueError("Generator tidak menghasilkan berkas PDF yang valid.")
@@ -124,6 +147,7 @@ def ekspor_pdf():
         as_attachment=True,
         download_name=f"Laporan_Posyandu_{periode_label.replace(' ', '_')}.pdf",
         mimetype="application/pdf",
+        max_age=0,
     )
 
 

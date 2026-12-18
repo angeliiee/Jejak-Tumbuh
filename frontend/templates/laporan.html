@@ -27,6 +27,9 @@
 
 <div class="card" style="padding: 20px 24px; margin-bottom: 24px;">
   <form method="GET" action="{{ url_for('kader.laporan_view') }}" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+    <input type="hidden" name="visual_dataset" value="{{ visual_dataset }}">
+    <input type="hidden" name="visual_x" value="{{ visual_x }}">
+    <input type="hidden" name="visual_y" value="{{ visual_y }}">
     <div style="display: flex; align-items: center; gap: 12px;">
       <i class="fas fa-calendar-check" style="font-size: 1.2rem; color: var(--mocha);"></i>
       <div>
@@ -52,11 +55,11 @@
         <i class="fas fa-arrows-rotate"></i> Perbarui Tampilan
       </button>
 
-      <a href="{{ url_for('shared.ekspor_excel', bulan=selected_bulan, tahun=selected_tahun) }}" class="btn btn-primary btn-sm" title="Unduh Spreadsheet Excel">
+      <a href="{{ url_for('shared.ekspor_excel', bulan=selected_bulan, tahun=selected_tahun, visual_dataset=visual_dataset, visual_x=visual_x, visual_y=visual_y) }}" class="btn btn-primary btn-sm" title="Unduh Spreadsheet Excel">
         <i class="fas fa-file-excel"></i>
         <span>Ekspor Excel (.xlsx)</span>
       </a>
-      <a href="{{ url_for('shared.ekspor_pdf', bulan=selected_bulan, tahun=selected_tahun) }}" class="btn btn-outline btn-sm" title="Unduh Berkas PDF Resmi">
+      <a href="{{ url_for('shared.ekspor_pdf', bulan=selected_bulan, tahun=selected_tahun, visual_dataset=visual_dataset, visual_x=visual_x, visual_y=visual_y) }}" class="btn btn-outline btn-sm" title="Unduh Berkas PDF Resmi">
         <i class="fas fa-file-pdf"></i>
         <span>Export PDF Resmi</span>
       </a>
@@ -113,6 +116,44 @@
     <div class="card-title" style="margin-bottom: 12px;"><i class="fas fa-chart-bar"></i><span>Faktor Risiko Ibu Hamil</span></div>
     <div id="chartLaporanIbu" class="chart-canvas-box"></div>
   </div>
+</div>
+
+<div class="card" style="margin-top: 20px;">
+  <div class="card-title" style="margin-bottom: 14px;"><i class="fas fa-chart-line"></i><span>Visualisasi Pilihan</span></div>
+  <form id="customVisualForm" method="GET" action="{{ url_for('kader.laporan_view') }}" style="display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+    <input type="hidden" name="bulan" value="{{ selected_bulan or '' }}">
+    <input type="hidden" name="tahun" value="{{ selected_tahun or '' }}">
+    <div style="min-width:170px; flex:1;">
+      <label class="form-label" for="visualDataset">Data pemeriksaan</label>
+      <select class="form-select" id="visualDataset" name="visual_dataset">
+        <option value="balita" {% if visual_dataset == 'balita' %}selected{% endif %}>Balita</option>
+        <option value="ibu" {% if visual_dataset == 'ibu' %}selected{% endif %}>Ibu Hamil</option>
+      </select>
+    </div>
+    <div style="min-width:190px; flex:1;">
+      <label class="form-label" for="visualX">Variabel utama</label>
+      <select class="form-select" id="visualX" name="visual_x">
+        {% for key, meta in visual_fields[visual_dataset].items() %}
+        <option value="{{ key }}" data-kind="{{ meta[1] }}" {% if visual_x == key %}selected{% endif %}>{{ meta[0] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="min-width:190px; flex:1;">
+      <label class="form-label" for="visualY">Variabel pembanding</label>
+      <select class="form-select" id="visualY" name="visual_y">
+        <option value="" data-kind="none" {% if not visual_y %}selected{% endif %}>Hitung kategori / jumlah pemeriksaan</option>
+        {% for key, meta in visual_fields[visual_dataset].items() %}
+        <option value="{{ key }}" data-kind="{{ meta[1] }}" {% if visual_y == key %}selected{% endif %}>{{ meta[0] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-secondary btn-sm" type="submit"><i class="fas fa-arrows-rotate"></i> Perbarui Grafik</button>
+  </form>
+  <div id="customVisualMessage" style="margin-top:14px; color:var(--text-muted); {% if custom_visualization.available %}display:none;{% endif %}">{{ custom_visualization.message }}</div>
+  <div id="customReportChart" class="chart-canvas-box" style="margin-top:14px; {% if not custom_visualization.available %}display:none;{% endif %}"></div>
+  {% if custom_visualization.available %}
+  <p style="margin-top:8px; color:var(--text-secondary); line-height:1.6;"><strong>Interpretasi:</strong> {{ custom_visualization.interpretation }}</p>
+  {% endif %}
 </div>
 
 <!-- Tabel Rincian Rekapitulasi Standar Posyandu -->
@@ -284,6 +325,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var rekap = {{ rekap | tojson }};
+  var customVis = {{ custom_visualization | tojson }};
   var baseFont = { family: 'Plus Jakarta Sans, sans-serif', size: 12, color: '#46372E' };
   var axisStyle = { gridcolor: '#EDE3D7', zeroline: false, titlefont: { size: 12, color: '#6E5B50' }, tickfont: { size: 11, color: '#6E5B50' } };
   var hoverStyle = {
@@ -319,6 +361,7 @@ document.addEventListener('DOMContentLoaded', function () {
     x: ['KEK', 'Anemia', 'Hipertensi', 'Risiko Tinggi'],
     y: ibuVals,
     type: 'bar',
+    name: 'Jumlah kasus',
     text: ibuVals,
     textposition: 'auto',
     marker: {
@@ -333,11 +376,77 @@ document.addEventListener('DOMContentLoaded', function () {
     paper_bgcolor: 'transparent',
     plot_bgcolor: 'transparent',
     yaxis: Object.assign({}, axisStyle, { rangemode: 'tozero', tickformat: 'd', title: 'Jumlah Kasus' }),
-    xaxis: { gridcolor: 'transparent', tickfont: { size: 11, color: '#6E5B50' } }
+    xaxis: { gridcolor: 'transparent', tickfont: { size: 11, color: '#6E5B50' } },
+    showlegend: true,
+    legend: { orientation: 'h', y: -0.22 }
   }, { responsive: true, displayModeBar: false });
 
+  if (customVis.available) {
+    var trace;
+    if (customVis.chart_type === 'scatter') {
+      trace = { x: customVis.x_values, y: customVis.y_values, type: 'scatter', mode: 'markers', name: customVis.y_label, marker: { color: '#A68A76', size: 9 }, hovertemplate: '%{x}, %{y}<extra></extra>' };
+    } else if (customVis.chart_type === 'line') {
+      trace = { x: customVis.x_values, y: customVis.y_values, type: 'scatter', mode: 'lines+markers', name: customVis.y_label, line: { color: '#A68A76', width: 2.5 }, marker: { size: 7 }, hovertemplate: '%{x}<br>%{y}<extra></extra>' };
+    } else {
+      trace = { x: customVis.labels, y: customVis.values, type: 'bar', name: customVis.y_label || 'Jumlah', marker: { color: '#A68A76' }, text: customVis.values, textposition: 'auto', hovertemplate: '%{x}<br>%{y}<extra></extra>' };
+    }
+    Plotly.newPlot('customReportChart', [trace], {
+      title: customVis.dataset_label + ': ' + customVis.x_label + (customVis.y_key ? ' dibanding ' + customVis.y_label : ''),
+      font: baseFont,
+      margin: { t: 48, b: 58, l: 56, r: 20 },
+      paper_bgcolor: 'transparent', plot_bgcolor: 'transparent',
+      xaxis: { title: customVis.x_label, gridcolor: '#EDE3D7', tickfont: { size: 11, color: '#6E5B50' } },
+      yaxis: { title: customVis.y_label || 'Jumlah', rangemode: 'tozero', gridcolor: '#EDE3D7', tickfont: { size: 11, color: '#6E5B50' } },
+      showlegend: true,
+      legend: { orientation: 'h', y: -0.22 }
+    }, { responsive: true, displayModeBar: false });
+  }
+
+  var visualForm = document.getElementById('customVisualForm');
+  var datasetSelect = document.getElementById('visualDataset');
+  var xSelect = document.getElementById('visualX');
+  var ySelect = document.getElementById('visualY');
+  var visualFields = {{ visual_fields | tojson }};
+  function fillVariableSelect(select, dataset, includeCount) {
+    select.innerHTML = '';
+    if (includeCount) {
+      var noneOption = document.createElement('option');
+      noneOption.value = '';
+      noneOption.dataset.kind = 'none';
+      noneOption.textContent = 'Hitung kategori / jumlah pemeriksaan';
+      select.appendChild(noneOption);
+    }
+    Object.keys(visualFields[dataset] || {}).forEach(function (key) {
+      var option = document.createElement('option');
+      option.value = key;
+      option.dataset.kind = visualFields[dataset][key][1];
+      option.textContent = visualFields[dataset][key][0];
+      select.appendChild(option);
+    });
+  }
+  function syncVisualOptions() {
+    var xKind = xSelect.options[xSelect.selectedIndex].dataset.kind;
+    Array.from(ySelect.options).forEach(function (option) {
+      var allowed = option.value === '' || (option.value !== xSelect.value && option.dataset.kind === 'numeric');
+      if (xKind === 'numeric' && option.value === '') allowed = false;
+      option.hidden = !allowed;
+      option.disabled = !allowed;
+    });
+    if (ySelect.selectedOptions.length && ySelect.selectedOptions[0].disabled) ySelect.value = '';
+  }
+  datasetSelect.addEventListener('change', function () {
+    fillVariableSelect(xSelect, datasetSelect.value, false);
+    fillVariableSelect(ySelect, datasetSelect.value, true);
+    xSelect.value = datasetSelect.value === 'ibu' ? 'risiko' : 'status_gizi';
+    syncVisualOptions();
+    visualForm.submit();
+  });
+  xSelect.addEventListener('change', function () { syncVisualOptions(); visualForm.submit(); });
+  ySelect.addEventListener('change', function () { visualForm.submit(); });
+  syncVisualOptions();
+
   window.addEventListener('resize', function () {
-    ['chartLaporanBalita', 'chartLaporanIbu'].forEach(function (id) {
+    ['chartLaporanBalita', 'chartLaporanIbu', 'customReportChart'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) Plotly.Plots.resize(el);
     });
