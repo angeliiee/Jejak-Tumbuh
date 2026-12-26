@@ -211,6 +211,29 @@
 </div>
 
 {% if session.get('user_id') %}
+{% if session.get('user_role') in ['Ibu Hamil', 'Orang Tua Balita'] %}
+<a class="jt-wa-float" id="jtWaFloat" href="https://wa.me/62895325477877" target="_blank" rel="noopener noreferrer" aria-label="Konsultasi Posyandu di luar jadwal">
+  <span class="jt-wa-mark" aria-hidden="true"><i class="fab fa-whatsapp"></i><span class="jt-wa-dot"></span></span>
+  <span class="jt-wa-label">Konsultasi di luar jadwal</span>
+</a>
+<style>
+  .jt-wa-float{position:fixed;right:22px;bottom:22px;z-index:1000;display:flex;align-items:center;gap:11px;padding:10px 17px 10px 11px;border:1px solid #d7e3d5;border-radius:999px;background:linear-gradient(135deg,#f8f4e9 0%,#eef3e9 100%);color:#35483b;text-decoration:none;font-weight:700;box-shadow:0 5px 16px rgba(70,55,46,.14);transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+  .jt-wa-float:hover{background:linear-gradient(135deg,#fffaf0 0%,#e7f0e5 100%);color:#2f4335;transform:translateY(-3px);box-shadow:0 9px 22px rgba(70,55,46,.2)}
+  .jt-wa-float:focus-visible{outline:3px solid #9bb99b;outline-offset:3px}
+  .jt-wa-mark{position:relative;display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border:1px solid #d5e5d2;border-radius:50%;background:#dcebd9;color:#477858}
+  .jt-wa-mark i{font-size:1.45rem}
+  .jt-wa-dot{position:absolute;right:0;bottom:1px;width:11px;height:11px;border:2px solid #f4f4e9;border-radius:50%;background:#91b79a;box-shadow:0 1px 3px rgba(53,72,59,.18)}
+  .jt-wa-label{font-size:.86rem;line-height:1.25;letter-spacing:.005em}
+  @media(max-width:600px){.jt-wa-float{right:12px;bottom:82px;gap:8px;padding:8px 12px 8px 8px}.jt-wa-mark{width:35px;height:35px;flex-basis:35px}.jt-wa-label{font-size:.76rem}}
+  @media(prefers-reduced-motion:reduce){.jt-wa-float{transition:none}}
+</style>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var wa = document.getElementById('jtWaFloat');
+    if (wa) wa.href = 'https://wa.me/62895325477877?text=' + encodeURIComponent('Halo Kader Posyandu, saya ingin berkonsultasi mengenai kesehatan dan tumbuh kembang. Saya menghubungi di luar jadwal Posyandu.');
+  });
+</script>
+{% endif %}
 <nav class="mobile-bottom-nav" aria-label="Navigasi Cepat Seluler">
   {% if session.get('user_role') == 'Kader' %}
     <a href="{{ url_for('kader.kader_dashboard') }}" class="mobile-bottom-link {% if active_page == 'dashboard' %}active{% endif %}"><i class="fas fa-home"></i><span>Beranda</span></a>

@@ -21,10 +21,7 @@ def get_all_peserta() -> pd.DataFrame:
             print(f"[Supabase] Error get_all_peserta: {e}")
             return pd.DataFrame()
 
-    df = load_local_csv("peserta")
-    if not df.empty and "no_hp" in df.columns:
-        df = df.drop(columns=["no_hp"], errors="ignore")
-    return df
+    return load_local_csv("peserta")
 
 
 def get_peserta_by_id(id_peserta: str) -> Optional[Dict[str, Any]]:

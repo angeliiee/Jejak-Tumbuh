@@ -83,6 +83,15 @@
       <div class="stat-label">Balita Status Normal</div>
       <div class="stat-value" style="color: var(--green);">{{ rekap.balita_normal }}</div>
       <div class="stat-desc">{{ rekap.balita_normal_pct }}% dari pemeriksaan</div>
+      {% if monthly_trends.normal is none %}
+      <div class="stat-desc" style="margin-top:4px;">— Belum ada pembanding</div>
+      {% elif monthly_trends.normal > 0 %}
+      <div class="stat-desc" style="margin-top:4px;color:var(--green);"><i class="fas fa-arrow-trend-up" aria-hidden="true"></i> +{{ '%.1f'|format(monthly_trends.normal) }}%</div>
+      {% elif monthly_trends.normal < 0 %}
+      <div class="stat-desc" style="margin-top:4px;color:var(--red);"><i class="fas fa-arrow-trend-down" aria-hidden="true"></i> {{ '%.1f'|format(monthly_trends.normal) }}%</div>
+      {% else %}
+      <div class="stat-desc" style="margin-top:4px;color:var(--text-muted);"><i class="fas fa-grip-lines" aria-hidden="true"></i> 0.0%</div>
+      {% endif %}
     </div>
     <div class="stat-icon green"><i class="fas fa-circle-check"></i></div>
   </div>
@@ -92,6 +101,15 @@
       <div class="stat-label">Balita Stunting</div>
       <div class="stat-value" style="color: var(--red);">{{ rekap.balita_stunting }}</div>
       <div class="stat-desc">{{ rekap.balita_stunting_pct }}% perlu intervensi</div>
+      {% if monthly_trends.stunting is none %}
+      <div class="stat-desc" style="margin-top:4px;">— Belum ada pembanding</div>
+      {% elif monthly_trends.stunting > 0 %}
+      <div class="stat-desc" style="margin-top:4px;color:var(--green);"><i class="fas fa-arrow-trend-up" aria-hidden="true"></i> +{{ '%.1f'|format(monthly_trends.stunting) }}%</div>
+      {% elif monthly_trends.stunting < 0 %}
+      <div class="stat-desc" style="margin-top:4px;color:var(--red);"><i class="fas fa-arrow-trend-down" aria-hidden="true"></i> {{ '%.1f'|format(monthly_trends.stunting) }}%</div>
+      {% else %}
+      <div class="stat-desc" style="margin-top:4px;color:var(--text-muted);"><i class="fas fa-grip-lines" aria-hidden="true"></i> 0.0%</div>
+      {% endif %}
     </div>
     <div class="stat-icon red"><i class="fas fa-triangle-exclamation"></i></div>
   </div>

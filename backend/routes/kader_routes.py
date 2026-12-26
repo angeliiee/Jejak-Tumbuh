@@ -27,6 +27,46 @@ def _rekap_stats(b_df, i_df):
     return (fn or calculate_rekap_stats)(b_df, i_df)
 
 
+def _monthly_kpi_trends(b_df, selected_month, selected_year):
+    """Bandingkan persentase gizi bulan terpilih dengan bulan sebelumnya."""
+    trends = {"normal": None, "stunting": None}
+    try:
+        # Tanpa bulan, filter berarti Semua Periode dan tidak punya pembanding bulanan.
+        if not selected_month or not selected_year:
+            return trends
+        month = int(selected_month)
+        year = int(selected_year)
+        if not 1 <= month <= 12:
+            return trends
+        previous_month = month - 1 or 12
+        previous_year = year if month > 1 else year - 1
+        if b_df is None or b_df.empty or "tanggal_pemeriksaan" not in b_df.columns:
+            return trends
+
+        dates = b_df["tanggal_pemeriksaan"].astype(str).str[:7]
+        for key, status_col, pattern in (
+            ("normal", "status_gizi", None),
+            ("stunting", "status_gizi", r"stunting|sangat|pendek"),
+        ):
+            if status_col not in b_df.columns:
+                continue
+            pct_by_month = []
+            for target_year, target_month in ((year, month), (previous_year, previous_month)):
+                mask = dates.eq(f"{target_year:04d}-{target_month:02d}")
+                frame = b_df.loc[mask]
+                if frame.empty:
+                    pct_by_month.append(None)
+                    continue
+                status = frame[status_col].astype(str).str.strip()
+                count = status.str.casefold().eq("normal") if pattern is None else status.str.contains(pattern, case=False, na=False)
+                pct_by_month.append(round(float(count.sum()) * 100 / len(frame), 1))
+            if pct_by_month[0] is not None and pct_by_month[1] is not None:
+                trends[key] = round(pct_by_month[0] - pct_by_month[1], 1)
+    except (TypeError, ValueError):
+        return trends
+    return trends
+
+
 @kader_bp.route("/kader/dashboard")
 @login_required
 @role_required(["Kader"])
@@ -386,6 +426,7 @@ def laporan_view():
     b_df = database.get_pemeriksaan_balita()
     i_df = database.get_pemeriksaan_ibu()
 
+    monthly_trends = _monthly_kpi_trends(b_df, sel_bulan, sel_tahun)
     b_df, i_df, periode_label, b_num, yr_num = filter_frames_by_period(b_df, i_df, sel_bulan, sel_tahun)
     report_payload = build_report_payload(
         b_df,
@@ -412,6 +453,7 @@ def laporan_view():
             "laporan.html",
             active_page="laporan",
             rekap=rekap_stats,
+            monthly_trends=monthly_trends,
             report=report_payload,
             visual_fields=VISUAL_FIELDS,
             visual_dataset=visual_dataset,
