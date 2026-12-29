@@ -30,10 +30,23 @@ CREATE TABLE IF NOT EXISTS public.users (
     role VARCHAR(30) NOT NULL CHECK (role IN ('Kader', 'Ibu Hamil', 'Orang Tua Balita', 'Pengelola')),
     nama VARCHAR(150) NOT NULL,
     id_peserta VARCHAR(50),
+    nomor_wa VARCHAR(20),
+    no_wa_norm VARCHAR(20),
+    nama_ortu VARCHAR(150),
     alamat_dusun VARCHAR(100),
+    nama_balita_daftar VARCHAR(150),
+    tanggal_lahir_balita DATE,
+    jenis_kelamin_balita VARCHAR(20),
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS nomor_wa VARCHAR(20);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS no_wa_norm VARCHAR(20);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS nama_ortu VARCHAR(150);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS nama_balita_daftar VARCHAR(150);
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS tanggal_lahir_balita DATE;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS jenis_kelamin_balita VARCHAR(20);
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON public.users(email);
 CREATE INDEX IF NOT EXISTS idx_users_role ON public.users(role);
@@ -42,18 +55,24 @@ CREATE INDEX IF NOT EXISTS idx_users_role ON public.users(role);
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger AS $$
 BEGIN
-    INSERT INTO public.users (id, username, email, role, nama)
+    INSERT INTO public.users (id, username, email, role, nama, nomor_wa, no_wa_norm, nama_ortu)
     VALUES (
         new.id,
         COALESCE(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1)),
         new.email,
         COALESCE(new.raw_user_meta_data->>'role', 'Orang Tua Balita'),
-        COALESCE(new.raw_user_meta_data->>'nama', split_part(new.email, '@', 1))
+        COALESCE(new.raw_user_meta_data->>'nama', split_part(new.email, '@', 1)),
+        new.raw_user_meta_data->>'nomor_wa',
+        COALESCE(new.raw_user_meta_data->>'no_wa_norm', new.raw_user_meta_data->>'nomor_wa'),
+        new.raw_user_meta_data->>'nama_ortu'
     )
     ON CONFLICT (id) DO UPDATE SET
         email = EXCLUDED.email,
         nama = COALESCE(public.users.nama, EXCLUDED.nama),
-        role = COALESCE(public.users.role, EXCLUDED.role);
+        role = COALESCE(public.users.role, EXCLUDED.role),
+        nomor_wa = COALESCE(EXCLUDED.nomor_wa, public.users.nomor_wa),
+        no_wa_norm = COALESCE(EXCLUDED.no_wa_norm, public.users.no_wa_norm),
+        nama_ortu = COALESCE(EXCLUDED.nama_ortu, public.users.nama_ortu);
     RETURN new;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -72,6 +91,8 @@ CREATE TABLE IF NOT EXISTS public.orang_tua (
     nama_ayah VARCHAR(150),
     nama_ibu VARCHAR(150),
     nama_wali VARCHAR(150),
+    nama_ortu VARCHAR(150),
+    no_wa_norm VARCHAR(20),
     email VARCHAR(120),
     alamat_dusun VARCHAR(100),
     alamat_lengkap TEXT,
@@ -80,6 +101,8 @@ CREATE TABLE IF NOT EXISTS public.orang_tua (
 );
 
 CREATE INDEX IF NOT EXISTS idx_orang_tua_user ON public.orang_tua(user_id);
+ALTER TABLE public.orang_tua ADD COLUMN IF NOT EXISTS nama_ortu VARCHAR(150);
+ALTER TABLE public.orang_tua ADD COLUMN IF NOT EXISTS no_wa_norm VARCHAR(20);
 
 -- ====================================================================
 -- 5. TABEL: peserta (Peserta Balita & Ibu Hamil)
@@ -96,6 +119,8 @@ CREATE TABLE IF NOT EXISTS public.peserta (
     jenis_kelamin VARCHAR(20) CHECK (jenis_kelamin IN ('Laki-laki', 'Perempuan')),
     id_orang_tua VARCHAR(50) REFERENCES public.orang_tua(id_orang_tua) ON DELETE SET NULL,
     nama_orang_tua VARCHAR(150),
+    nama_ortu VARCHAR(150),
+    no_wa_norm VARCHAR(20),
     usia_kehamilan_minggu INTEGER,
     alamat_dusun VARCHAR(100),
     alamat_lengkap TEXT,
@@ -109,6 +134,8 @@ CREATE INDEX IF NOT EXISTS idx_peserta_jenis ON public.peserta(jenis_peserta);
 CREATE INDEX IF NOT EXISTS idx_peserta_dusun ON public.peserta(alamat_dusun);
 CREATE INDEX IF NOT EXISTS idx_peserta_user ON public.peserta(user_id);
 CREATE INDEX IF NOT EXISTS idx_peserta_ortu ON public.peserta(id_orang_tua);
+ALTER TABLE public.peserta ADD COLUMN IF NOT EXISTS nama_ortu VARCHAR(150);
+ALTER TABLE public.peserta ADD COLUMN IF NOT EXISTS no_wa_norm VARCHAR(20);
 
 -- ====================================================================
 -- 6. TABEL: pemeriksaan_balita (Pemeriksaan Antropometri Balita)

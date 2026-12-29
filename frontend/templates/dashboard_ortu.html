@@ -5,7 +5,7 @@
 {% block content %}
 <div class="hero-card">
   <div class="hero-text">
-    <h2>Halo, {{ session.get('user_name', 'Bunda / Ayah') }}</h2>
+    <h2>Halo, {{ parent_name or 'Bunda / Ayah' }}</h2>
     <p>Pantau tumbuh kembang dan grafik kesehatan buah hati Anda secara berkala sesuai standar antropometri WHO dan Kemenkes RI.</p>
   </div>
   <div class="hero-actions" style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -16,17 +16,16 @@
   </div>
 </div>
 
-{% if kids and kids | length > 0 %}
-  {% set active_kid = current_kid or kids[0] %}
-
-  {% if kids | length > 1 %}
+{% set matched_kid_count = kids | length %}
+<div id="parent-kid-picker" data-matched-count="{{ matched_kid_count }}" {% if matched_kid_count <= 1 %}hidden style="display:none"{% endif %}>
+  {% if matched_kid_count > 1 %}
   <div class="card" style="padding: 14px 20px; margin-bottom: 18px;">
     <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
       <span style="font-size:0.86rem; font-weight:700; color:var(--dark-brown);">Pilih Profil Balita:</span>
       <div class="filter-pills-row">
         {% for kid in kids %}
           <a href="{{ url_for('peserta.ortu_dashboard', anak=kid.id_peserta) }}"
-             class="filter-pill-link {% if kid.id_peserta == active_kid.id_peserta %}active{% endif %}">
+             class="filter-pill-link {% if current_kid and kid.id_peserta == current_kid.id_peserta %}active{% endif %}">
             <i class="fas fa-child"></i> {{ kid.nama }} ({{ kid.id_peserta }})
           </a>
         {% endfor %}
@@ -34,6 +33,10 @@
     </div>
   </div>
   {% endif %}
+</div>
+
+{% if kids and kids | length > 0 %}
+  {% set active_kid = current_kid or kids[0] %}
 
   <!-- Info Profil Balita -->
   <div class="card" style="background: linear-gradient(135deg, #FFFFFF 0%, #FAF7F2 100%);">
@@ -234,15 +237,33 @@
 {% else %}
   <div class="card" style="text-align: center; padding: 40px;">
     <div style="font-size: 3rem; color: var(--mocha); margin-bottom: 14px;"><i class="fas fa-baby"></i></div>
-    <h3 style="color: var(--dark-brown); margin-bottom: 8px;">Belum Ada Data Balita Terhubung</h3>
+    <h3 style="color: var(--dark-brown); margin-bottom: 8px;">Biodata Balita {{ parent_name }} Menunggu Verifikasi</h3>
     <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto 20px;">
-      Akun Anda belum terhubung dengan data balita di Posyandu. Silakan hubungi kader posyandu untuk mencocokkan data anak Anda.
+      Belum ada data balita yang cocok dengan akun ini. Biodata berikut berasal dari pendaftaran akun Anda; kader dapat memverifikasi atau melengkapi pencatatan pemeriksaan.
     </p>
+    <div style="max-width:560px;margin:0 auto 18px;padding:16px 20px;text-align:left;background:var(--card-subtle);border:1px solid var(--border);border-radius:var(--radius-md);">
+      <p style="margin:5px 0;"><strong>Nama orang tua:</strong> {{ parent_name }}</p>
+      <p style="margin:5px 0;"><strong>Nama balita:</strong> {{ parent_biodata.nama_balita or 'Belum tersimpan' }}</p>
+      <p style="margin:5px 0;"><strong>Tanggal lahir:</strong> {{ parent_biodata.tanggal_lahir or 'Belum tersimpan' }}</p>
+      <p style="margin:5px 0;"><strong>Jenis kelamin:</strong> {{ parent_biodata.jenis_kelamin or 'Belum tersimpan' }}</p>
+      <p style="margin:5px 0;"><strong>Dusun:</strong> {{ parent_biodata.dusun or '-' }}</p>
+    </div>
+    <span class="badge badge-amber">Menunggu verifikasi/input pemeriksaan kader</span>
   </div>
 {% endif %}
 {% endblock %}
 
 {% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var picker = document.getElementById('parent-kid-picker');
+  if (!picker) return;
+  var count = Number(picker.getAttribute('data-matched-count')) || 0;
+  var visible = count > 1;
+  picker.hidden = !visible;
+  picker.style.display = visible ? '' : 'none';
+});
+</script>
 {% if chart_kms_data %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {

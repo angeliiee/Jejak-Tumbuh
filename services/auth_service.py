@@ -6,6 +6,7 @@ from datetime import date, datetime
 from typing import Any, Dict, Optional, Tuple
 
 import database
+from database.users import normalize_whatsapp
 
 
 def parse_registration_payload(form_data: Dict[str, Any]) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
@@ -17,13 +18,17 @@ def parse_registration_payload(form_data: Dict[str, Any]) -> Tuple[bool, str, Op
     pw_conf = str(form_data.get("password_confirm", ""))
 
     if role not in {"Ibu Hamil", "Orang Tua Balita"}:
-        return False, "Pendaftaran mandiri hanya tersedia untuk Ibu Hamil dan Orang Tua Balita.", None
+        return False, "Peran pendaftaran tidak valid.", None
 
-    if not nama or not email or not pw:
+    if not nama or not pw:
         return False, "Seluruh kolom bertanda bintang wajib diisi.", None
 
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+    if email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
         return False, "Format alamat email tidak valid.", None
+
+    nomor_wa = normalize_whatsapp(form_data.get("nomor_wa", ""))
+    if not nomor_wa:
+        return False, "Nomor WhatsApp wajib diisi dengan 10–15 digit yang valid.", None
 
     if len(pw) < 6:
         return False, "Kata sandi minimal 6 karakter.", None
@@ -81,6 +86,8 @@ def parse_registration_payload(form_data: Dict[str, Any]) -> Tuple[bool, str, Op
             return False, "Usia balita maksimal 60 bulan (5 tahun).", None
         biodata = {
             "nama_orang_tua": nama,
+            "nama_ortu": nama.strip().casefold(),
+            "no_wa_norm": nomor_wa,
             "nama_balita": nama_balita,
             "tanggal_lahir": tanggal_lahir,
             "usia_bulan": round(usia_bulan, 1),
@@ -90,7 +97,10 @@ def parse_registration_payload(form_data: Dict[str, Any]) -> Tuple[bool, str, Op
             "email": email,
         }
 
-    return True, "", {"role": role, "nama": nama, "email": email, "password": pw, "biodata": biodata}
+    return True, "", {
+        "role": role, "nama": nama, "email": email, "password": pw,
+        "nomor_wa": nomor_wa, "biodata": biodata,
+    }
 
 
 def register_participant_account(form_data: Dict[str, Any]) -> Tuple[bool, str]:
@@ -100,8 +110,14 @@ def register_participant_account(form_data: Dict[str, Any]) -> Tuple[bool, str]:
         return False, err_msg
 
     role = parsed["role"]
+    users = database.get_users()
+    if users is not None and not users.empty and "nama" in users.columns:
+        registered_names = users["nama"].fillna("").astype(str).str.strip().str.casefold()
+        if parsed["nama"].casefold() in set(registered_names[registered_names != ""]):
+            return False, "Nama tersebut sudah terdaftar. Gunakan nama lengkap yang berbeda agar akun dapat dibedakan saat masuk."
+
     sukses, pesan, new_user = database.sign_up_user(
-        parsed["email"], parsed["password"], role, parsed["nama"]
+        parsed["email"], parsed["password"], role, parsed["nama"], parsed["nomor_wa"]
     )
     if not sukses:
         return False, pesan or "Gagal melakukan pendaftaran. Silakan coba lagi."
@@ -113,11 +129,13 @@ def register_participant_account(form_data: Dict[str, Any]) -> Tuple[bool, str]:
             "Akun berhasil dibuat, tetapi ID pengguna tidak tersedia untuk menyimpan biodata. Hubungi pengelola.",
         )
 
+    parsed["biodata"]["email"] = ""
+
     if role == "Ibu Hamil":
         biodata_ok, biodata_message, _ = database.save_ibu_biodata(user_id, parsed["biodata"])
     else:
         biodata_ok, biodata_message, _ = database.save_ortu_and_balita_biodata(user_id, parsed["biodata"])
 
     if biodata_ok:
-        return True, f"Pendaftaran berhasil. {biodata_message} Silakan masuk."
+        return True, f"Pendaftaran berhasil. {biodata_message} Silakan masuk menggunakan nama terdaftar dan kata sandi."
     return False, f"Akun berhasil dibuat, tetapi biodata belum tersimpan: {biodata_message}"

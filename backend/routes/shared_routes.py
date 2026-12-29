@@ -236,14 +236,6 @@ def kegiatan_view():
         ibu_df = database.get_pemeriksaan_ibu()
     elif role == "Orang Tua Balita":
         children = database.get_children_by_parent_user_id(user_id)
-        parent_record_id = str(session.get("id_peserta", "")).strip().upper()
-        if children.empty and parent_record_id:
-            all_participants = database.get_all_peserta()
-            if not all_participants.empty and {"id_orang_tua", "jenis_peserta"}.issubset(all_participants.columns):
-                children = all_participants[
-                    (all_participants["id_orang_tua"].astype(str).str.strip().str.upper() == parent_record_id)
-                    & (all_participants["jenis_peserta"].astype(str).str.strip() == "Balita")
-                ]
         if not children.empty and "id_peserta" in children:
             clean_ids = children["id_peserta"].dropna().astype(str).str.strip().str.upper()
             participant_ids.update(pid for pid in clean_ids if pid)

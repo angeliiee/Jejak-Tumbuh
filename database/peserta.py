@@ -7,7 +7,7 @@ from datetime import date
 from typing import Optional, Dict, Any, Tuple, List
 import pandas as pd
 from .connection import get_db_status, get_supabase_client, is_connected, load_local_csv, save_local_csv
-from .users import update_user_profile
+from .users import normalize_whatsapp, update_user_profile
 
 
 def get_all_peserta() -> pd.DataFrame:
@@ -71,47 +71,93 @@ def get_peserta_by_user_id(user_id: str) -> Optional[Dict[str, Any]]:
 
 
 def get_children_by_parent_user_id(user_id: str) -> pd.DataFrame:
-    """Mengambil daftar anak balita yang berada di bawah akun orang tua tertentu."""
-    if not user_id:
+    """Ambil balita yang punya owner user ID atau relasi orang tua milik akun tersebut."""
+    uid = str(user_id or "").strip()
+    if not uid:
         return pd.DataFrame()
+
+    def normalize_name(value: Any) -> str:
+        if value is None:
+            return ""
+        try:
+            if pd.isna(value):
+                return ""
+        except (TypeError, ValueError):
+            pass
+        return str(value or "").strip().casefold()
+
+    def first_name(record: Dict[str, Any], fields: Tuple[str, ...]) -> str:
+        for field in fields:
+            value = normalize_name(record.get(field))
+            if value:
+                return value
+        return ""
+
+    def child_matches_parent(child: Dict[str, Any], parent: Dict[str, Any]) -> bool:
+        child_name = first_name(child, ("nama_ortu", "nama_orang_tua"))
+        parent_name = first_name(parent, ("nama_ortu", "nama_ibu", "nama_ayah", "nama_wali"))
+        # ID relasi saja tidak cukup bila dua data dengan ID yang sama memiliki
+        # nama orang tua yang bertentangan (misalnya record seed yang tertimpa).
+        return not child_name or not parent_name or child_name == parent_name
 
     client = get_supabase_client()
     if is_connected() and client:
         try:
-            # 1. Cari id_orang_tua yang terhubung dengan user_id
-            ortu_res = client.table("orang_tua").select("id_orang_tua").eq("user_id", user_id).execute()
-            ortu_ids = [r["id_orang_tua"] for r in (ortu_res.data or [])]
-
-            if ortu_ids:
-                # 2. Ambil semua balita dengan id_orang_tua tersebut atau user_id langsung
-                kids_res = client.table("peserta").select("*").in_("id_orang_tua", ortu_ids).execute()
-                if kids_res.data:
-                    return pd.DataFrame(kids_res.data)
-
-            # Cek jika balita langsung terhubung via user_id
-            kids_direct = client.table("peserta").select("*").eq("user_id", user_id).eq("jenis_peserta", "Balita").execute()
-            if kids_direct.data:
-                return pd.DataFrame(kids_direct.data)
+            direct_res = client.table("peserta").select("*").eq("jenis_peserta", "Balita").eq("user_id", uid).execute()
+            direct_rows = direct_res.data or []
+            parent_res = client.table("orang_tua").select("*").eq("user_id", uid).execute()
+            parents = parent_res.data or []
+            parent_ids = {
+                str(parent.get("id_orang_tua", "")).strip().upper()
+                for parent in parents if parent.get("id_orang_tua")
+            }
+            linked_rows = []
+            if parent_ids:
+                linked_res = client.table("peserta").select("*").eq("jenis_peserta", "Balita").in_("id_orang_tua", list(parent_ids)).execute()
+                parent_by_id = {str(parent.get("id_orang_tua", "")).strip().upper(): parent for parent in parents}
+                linked_rows = [
+                    child for child in (linked_res.data or [])
+                    if child_matches_parent(child, parent_by_id.get(str(child.get("id_orang_tua", "")).strip().upper(), {}))
+                ]
+            rows = direct_rows + linked_rows
+            result = pd.DataFrame(rows)
+            if "id_peserta" in result.columns:
+                result = result.drop_duplicates(subset=["id_peserta"])
+            return result
         except Exception as e:
             print(f"[Supabase] Error get_children_by_parent_user_id: {e}")
+            # Online errors never widen the query to global participant data.
+            return pd.DataFrame()
 
-    # Fallback lokal
-    df = get_all_peserta()
-    if df.empty:
+    participants = get_all_peserta()
+    if participants is None or participants.empty or "jenis_peserta" not in participants.columns:
         return pd.DataFrame()
-
-    ortu_df = load_local_csv("orang_tua")
-    matched_ortu_ids = []
-    if not ortu_df.empty and "user_id" in ortu_df.columns:
-        matched_ortu_ids = ortu_df[ortu_df["user_id"].astype(str) == str(user_id)]["id_orang_tua"].tolist()
-
-    mask = pd.Series([False] * len(df))
-    if matched_ortu_ids and "id_orang_tua" in df.columns:
-        mask = mask | df["id_orang_tua"].isin(matched_ortu_ids)
-    if "user_id" in df.columns:
-        mask = mask | (df["user_id"].astype(str) == str(user_id))
-
-    return df[mask & (df["jenis_peserta"] == "Balita")]
+    participants = participants[participants["jenis_peserta"].astype(str).str.strip() == "Balita"]
+    parents_df = load_local_csv("orang_tua")
+    parents = parents_df.fillna("").to_dict("records") if not parents_df.empty else []
+    parents_by_id = {
+        str(parent.get("id_orang_tua", "")).strip().upper(): parent
+        for parent in parents
+        if str(parent.get("user_id", "")).strip() == uid and str(parent.get("id_orang_tua", "")).strip()
+    }
+    direct_mask = participants.get("user_id", pd.Series(index=participants.index, dtype=str)).fillna("").astype(str).str.strip() == uid
+    linked_mask = participants.get("id_orang_tua", pd.Series(index=participants.index, dtype=str)).fillna("").astype(str).str.strip().str.upper().isin(set(parents_by_id))
+    direct = participants[direct_mask]
+    linked = participants[linked_mask]
+    if not linked.empty:
+        linked = linked[
+            linked.apply(
+                lambda child: child_matches_parent(
+                    child.to_dict(),
+                    parents_by_id.get(str(child.get("id_orang_tua", "")).strip().upper(), {}),
+                ),
+                axis=1,
+            )
+        ]
+    result = pd.concat([direct, linked], ignore_index=True)
+    if "id_peserta" in result.columns:
+        result = result.drop_duplicates(subset=["id_peserta"])
+    return result
 
 
 def search_peserta(query: str = "", jenis: str = "Semua") -> pd.DataFrame:
@@ -244,11 +290,15 @@ def save_ortu_and_balita_biodata(user_id: str, data: Dict[str, Any]) -> Tuple[bo
     dusun = data.get("alamat_dusun", "Melati")
     alamat = data.get("alamat_lengkap", "")
     email = data.get("email", "")
+    no_wa_norm = normalize_whatsapp(data.get("no_wa_norm") or data.get("nomor_wa", "")) or ""
+    nama_ortu_norm = str(data.get("nama_ortu") or nama_ortu).strip().casefold()
 
     # 1. Simpan profil orang tua
     ortu_record = {
         "id_orang_tua": ortu_id,
         "user_id": user_id,
+        "nama_ortu": nama_ortu_norm,
+        "no_wa_norm": no_wa_norm,
         "nama_ayah": nama_ortu,
         "email": email,
         "alamat_dusun": dusun,
@@ -269,22 +319,30 @@ def save_ortu_and_balita_biodata(user_id: str, data: Dict[str, Any]) -> Tuple[bo
         "jenis_kelamin": data.get("jenis_kelamin", "Laki-laki"),
         "id_orang_tua": ortu_id,
         "nama_orang_tua": nama_ortu,
+        "nama_ortu": nama_ortu_norm,
+        "no_wa_norm": no_wa_norm,
         "alamat_dusun": dusun,
         "alamat_lengkap": alamat,
         "status": "Terdaftar",
         "tanggal_daftar": today
     }
 
+    update_user_profile(user_id, {
+        "id_peserta": ortu_id,
+        "nama": nama_ortu,
+        "nama_ortu": nama_ortu_norm,
+        "alamat_dusun": dusun,
+        "no_wa_norm": no_wa_norm,
+        "nama_balita_daftar": nama_balita,
+        "tanggal_lahir_balita": str(tgl_lahir),
+        "jenis_kelamin_balita": data.get("jenis_kelamin", ""),
+    })
+
     client = get_supabase_client()
     if is_connected() and client:
         try:
             client.table("orang_tua").insert(ortu_record).execute()
             client.table("peserta").insert(balita_record).execute()
-            update_user_profile(user_id, {
-                "id_peserta": ortu_id,
-                "nama": nama_ortu,
-                "alamat_dusun": dusun
-            })
             return True, f"Biodata berhasil disimpan! Data si kecil terdaftar dengan ID: {balita_id}", balita_id
         except Exception as e:
             print(f"[Supabase] Error save_ortu_biodata: {e}")
@@ -296,11 +354,6 @@ def save_ortu_and_balita_biodata(user_id: str, data: Dict[str, Any]) -> Tuple[bo
     df_p = load_local_csv("peserta")
     save_local_csv("peserta", pd.concat([df_p, pd.DataFrame([balita_record])], ignore_index=True))
 
-    update_user_profile(user_id, {
-        "id_peserta": ortu_id,
-        "nama": nama_ortu,
-        "alamat_dusun": dusun
-    })
     return True, f"Biodata berhasil disimpan! Data si kecil terdaftar dengan ID: {balita_id}", balita_id
 
 
@@ -313,6 +366,8 @@ def add_additional_child(user_id: str, id_orang_tua: str, data: Dict[str, Any]) 
     balita_id = generate_next_id("BLT")
     today = date.today().isoformat()
     tgl_lahir = data.get("tanggal_lahir", today)
+    no_wa_norm = normalize_whatsapp(data.get("no_wa_norm") or data.get("nomor_wa", "")) or ""
+    nama_ortu_norm = str(data.get("nama_ortu") or data.get("nama_orang_tua", "")).strip().casefold()
 
     balita_record = {
         "id_peserta": balita_id,
@@ -325,6 +380,8 @@ def add_additional_child(user_id: str, id_orang_tua: str, data: Dict[str, Any]) 
         "jenis_kelamin": data.get("jenis_kelamin", "Laki-laki"),
         "id_orang_tua": id_orang_tua,
         "nama_orang_tua": data.get("nama_orang_tua", ""),
+        "nama_ortu": nama_ortu_norm,
+        "no_wa_norm": no_wa_norm,
         "alamat_dusun": data.get("alamat_dusun", "Melati"),
         "alamat_lengkap": data.get("alamat_lengkap", ""),
         "status": "Terdaftar",
@@ -361,14 +418,7 @@ def has_completed_biodata(user: Dict[str, Any]) -> bool:
 
     elif role == "Orang Tua Balita":
         kids = get_children_by_parent_user_id(uid)
-        if not kids.empty:
-            return True
-        if pid and pid.startswith("ORT"):
-            # Cek apakah ada balita dengan ortu_id ini
-            all_p = get_all_peserta()
-            if not all_p.empty and "id_orang_tua" in all_p.columns:
-                return (all_p["id_orang_tua"] == pid).any()
-        return False
+        return not kids.empty
 
     elif role == "Kader":
         # Kader dapat langsung mengakses dashboard

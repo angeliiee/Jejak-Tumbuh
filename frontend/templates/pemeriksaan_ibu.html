@@ -181,7 +181,7 @@
   </div>
 
   <div class="table-responsive">
-    <table class="modern-table" id="tableRiwayatIbu">
+    <table class="modern-table" id="tableRiwayatIbu" data-page-size="10">
       <thead>
         <tr>
           <th>Tanggal</th>
@@ -199,7 +199,7 @@
       </thead>
       <tbody>
         {% for r in riwayat_ibu %}
-        <tr data-search="{{ r.id_peserta }} {{ r.nama }}">
+        <tr data-page-row data-search="{{ r.id_peserta }} {{ r.nama }}">
           <td><strong>{{ r.tanggal_str }}</strong></td>
           <td><code>{{ r.id_peserta }}</code> <strong>{{ r.nama or r.id_peserta }}</strong></td>
           <td>{{ r.usia_kehamilan_minggu }} mgg</td>
@@ -232,9 +232,16 @@
           </td>
           <td>{{ r.tablet_fe or '-' }}</td>
         </tr>
+        {% else %}
+        <tr data-empty-row><td colspan="11" style="text-align:center;color:var(--text-muted);padding:24px;">Belum ada riwayat pemeriksaan ibu hamil.</td></tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+  <div class="dashboard-pagination" data-page-controls="tableRiwayatIbu" style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding-top:12px;">
+    <button type="button" class="btn btn-secondary btn-sm" data-page-prev aria-label="Halaman sebelumnya">&larr; Prev</button>
+    <span data-page-status aria-live="polite" style="font-size:.88rem;color:var(--text-muted);"></span>
+    <button type="button" class="btn btn-secondary btn-sm" data-page-next aria-label="Halaman berikutnya">Next &rarr;</button>
   </div>
 </div>
 

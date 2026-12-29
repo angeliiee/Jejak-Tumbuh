@@ -22,17 +22,13 @@ peserta_bp = Blueprint("peserta", __name__)
 def ortu_dashboard():
     """Dashboard tumbuh kembang anak balita bagi orang tua."""
     user_id = session.get("user_id", "")
-    id_peserta = session.get("id_peserta", "")
     selected_kid_id = request.args.get("anak", "").strip().upper()
+    account = database.get_user_profile_by_id(str(user_id)) or {}
+    parent_name = str(account.get("nama") or session.get("user_name") or "Orang Tua").strip()
 
     kids_df = database.get_children_by_parent_user_id(user_id)
-    if kids_df.empty and id_peserta:
-        all_p = database.get_all_peserta()
-        if not all_p.empty and "id_orang_tua" in all_p.columns:
-            mask = all_p["id_orang_tua"].astype(str).str.upper() == id_peserta.upper()
-            if "jenis_peserta" in all_p.columns:
-                mask = mask & (all_p["jenis_peserta"] == "Balita")
-            kids_df = all_p[mask]
+    if not kids_df.empty and "jenis_peserta" in kids_df.columns:
+        kids_df = kids_df[kids_df["jenis_peserta"].astype(str).str.strip() == "Balita"]
 
     kids = df_to_clean_records(kids_df)
 
@@ -64,6 +60,13 @@ def ortu_dashboard():
     return render_template(
         "dashboard_ortu.html",
         active_page="dashboard",
+        parent_name=parent_name,
+        parent_biodata={
+            "nama_balita": account.get("nama_balita_daftar", ""),
+            "tanggal_lahir": account.get("tanggal_lahir_balita", ""),
+            "jenis_kelamin": account.get("jenis_kelamin_balita", ""),
+            "dusun": account.get("alamat_dusun", ""),
+        },
         kids=kids,
         current_kid=current_kid,
         latest_exam=latest_exam,
@@ -104,6 +107,7 @@ def tambah_anak_ortu():
         flash("Usia balita maksimal 60 bulan (5 tahun).", "danger")
         return redirect(url_for("peserta.ortu_dashboard"))
 
+    nama_ortu = str(session.get("nama_ortu") or session.get("user_name", "")).strip().casefold()
     kids_df = database.get_children_by_parent_user_id(user_id)
     dusun = "Melati"
     alamat = ""
@@ -123,6 +127,8 @@ def tambah_anak_ortu():
             "usia_bulan": round(usia_bulan, 1),
             "jenis_kelamin": jenis_kelamin,
             "nama_orang_tua": session.get("user_name", ""),
+            "nama_ortu": nama_ortu,
+            "no_wa_norm": session.get("no_wa_norm", ""),
             "alamat_dusun": dusun,
             "alamat_lengkap": alamat,
             "email": session.get("user_email", ""),

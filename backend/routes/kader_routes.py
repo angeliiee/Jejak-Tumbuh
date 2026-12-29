@@ -71,16 +71,39 @@ def _monthly_kpi_trends(b_df, selected_month, selected_year):
 @login_required
 @role_required(["Kader"])
 def kader_dashboard():
-    """Dashboard utama Kader: Metrik ringkasan, grafik interaktif, dan riwayat terkini."""
+    """Dashboard utama Kader: metrik ringkasan, grafik, dan daftar peserta aktif."""
     sel_bulan = request.args.get("bulan", "")
     sel_tahun = request.args.get("tahun", "")
 
-    b_df = database.get_pemeriksaan_balita()
-    i_df = database.get_pemeriksaan_ibu()
+    all_b_df = database.get_pemeriksaan_balita()
+    all_i_df = database.get_pemeriksaan_ibu()
     all_peserta = database.get_all_peserta()
 
-    b_df, i_df, _, b_num, yr_num = filter_frames_by_period(b_df, i_df, sel_bulan, sel_tahun)
+    b_df, i_df, _, b_num, yr_num = filter_frames_by_period(all_b_df, all_i_df, sel_bulan, sel_tahun)
     payload = build_kader_dashboard_data(b_df, i_df, all_peserta)
+
+    # Daftar peserta memuat ibu hamil dan balita saja; akun kader tidak ikut.
+    active_participants = all_peserta.copy() if all_peserta is not None else None
+    participant_rows = []
+    if active_participants is not None and not active_participants.empty:
+        if "jenis_peserta" in active_participants.columns:
+            active_participants = active_participants[
+                active_participants["jenis_peserta"].astype(str).str.strip().isin({"Ibu Hamil", "Balita"})
+            ]
+        if "status" in active_participants.columns:
+            active_statuses = {"terdaftar", "aktif", "active"}
+            active_participants = active_participants[
+                active_participants["status"].fillna("").astype(str).str.strip().str.casefold().isin(active_statuses)
+            ]
+        for participant in df_to_clean_records(active_participants):
+            participant_rows.append({
+                "id_peserta": chart_text(participant.get("id_peserta", "")) or "-",
+                "nama": chart_text(participant.get("nama", "")) or "-",
+                "kategori": chart_text(participant.get("jenis_peserta", "")) or "-",
+                "dusun": chart_text(participant.get("alamat_dusun", "")) or "-",
+                "status": chart_text(participant.get("status", "Terdaftar")) or "Terdaftar",
+            })
+    participant_rows.sort(key=lambda row: (row["kategori"], row["nama"].casefold()))
 
     return render_template(
         "dashboard_kader.html",
@@ -92,7 +115,7 @@ def kader_dashboard():
         chart_risiko_values=payload["chart_risiko_values"],
         chart_trend=payload["chart_trend"],
         chart_dusun=payload["chart_dusun"],
-        recent_balita=payload["recent_balita"],
+        participant_rows=participant_rows,
         selected_bulan=b_num,
         selected_tahun=yr_num,
     )

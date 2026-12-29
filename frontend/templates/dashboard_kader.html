@@ -21,13 +21,13 @@
 </div>
 
 <!-- Filter Periode Analisis -->
-<div class="card" style="padding: 16px 24px; margin-bottom: 22px;">
-  <form method="GET" action="{{ url_for('kader.kader_dashboard') }}" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
-    <div style="display: flex; align-items: center; gap: 10px;">
+<div class="card" style="padding: 12px 16px; margin-bottom: 14px;">
+  <form method="GET" action="{{ url_for('kader.kader_dashboard') }}" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+    <div style="display: flex; align-items: center; gap: 8px;">
       <i class="fas fa-filter" style="color: var(--mocha);"></i>
       <span style="font-weight: 700; font-size: 0.9rem; color: var(--dark-brown);">Filter Periode Analisis:</span>
     </div>
-    <div class="filter-controls-bar" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+    <div class="filter-controls-bar" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
       <select name="bulan" class="form-select" style="width: 155px; padding: 8px 12px;">
         <option value="">Semua Bulan</option>
         {% for b_num, b_name in bulan_options %}
@@ -79,7 +79,8 @@
     <div class="stat-info">
       <div class="stat-label">Perlu Intervensi</div>
       <div class="stat-value" style="color: var(--red);">{{ metrics.balita_stunting_count + metrics.ibu_risiko_tinggi_count }}</div>
-      <div class="stat-desc"><i class="fas fa-triangle-exclamation"></i> {{ metrics.balita_stunting_count }} Stunting | {{ metrics.ibu_risiko_tinggi_count }} Risiko Ibu</div>
+      <div class="stat-desc"><i class="fas fa-triangle-exclamation"></i> {{ metrics.balita_stunting_count }} Stunting · {{ metrics.ibu_risiko_tinggi_count }} Risiko Ibu</div>
+      <a href="{{ url_for('kader.pemeriksaan_balita_view') }}" class="btn btn-secondary btn-sm" style="margin-top: 8px;">Catat tindak lanjut <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
     </div>
     <div class="stat-icon red"><i class="fas fa-heart-pulse"></i></div>
   </div>
@@ -131,75 +132,122 @@
   </div>
 </div>
 
-<!-- Recent Examination Table -->
+<!-- Seluruh peserta aktif -->
 <div class="card">
   <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
     <div>
-      <div class="card-title"><i class="fas fa-clock-rotate-left"></i><span>Pemeriksaan Balita Terbaru</span></div>
-      <div class="card-subtitle">Pencatatan antropometri dan hasil Z-Score terkini</div>
+      <div class="card-title"><i class="fas fa-users"></i><span>Seluruh Peserta Terdaftar</span></div>
+      <div class="card-subtitle">Seluruh peserta aktif yang tercatat di Posyandu</div>
     </div>
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
       <div class="table-search-wrap">
         <i class="fas fa-search" aria-hidden="true"></i>
-        <input type="search" id="searchRecentBalita" class="form-control table-search-input" data-table-search="tableRecentBalita" placeholder="Cari berdasarkan nama atau ID..." aria-label="Cari pemeriksaan terbaru berdasarkan nama atau ID">
+        <input type="search" class="form-control table-search-input" data-page-search="tableRegisteredUsers" placeholder="Cari nama, kategori, atau ID..." aria-label="Cari peserta terdaftar">
       </div>
-      <a href="{{ url_for('kader.pemeriksaan_balita_view') }}" class="btn btn-outline btn-sm">Lihat Semua Data &rarr;</a>
     </div>
   </div>
 
   <div class="table-responsive">
-    <table class="modern-table" id="tableRecentBalita">
+    <table class="modern-table" id="tableRegisteredUsers" data-page-size="10">
       <thead>
         <tr>
-          <th>Tanggal</th>
-          <th>Nama Balita</th>
-          <th>Usia (Bln)</th>
-          <th>BB (kg)</th>
-          <th>TB (cm)</th>
-          <th>Z-Score BB/U</th>
-          <th>Z-Score TB/U</th>
-          <th>Status Gizi</th>
+          <th>Nama</th>
+          <th>ID Peserta</th>
+          <th>Kategori</th>
           <th>Dusun</th>
+          <th>Status</th>
         </tr>
       </thead>
       <tbody>
-        {% for b in recent_balita %}
-        <tr data-search="{{ b.id_peserta }} {{ b.nama }}">
-          <td><strong>{{ b.tanggal_str }}</strong></td>
-          <td><code>{{ b.id_peserta }}</code> {{ b.nama or b.id_peserta }}</td>
-          <td>{{ b.usia_bulan }}</td>
-          <td>{{ b.berat_kg }} kg</td>
-          <td>{{ b.tinggi_cm }} cm</td>
-          <td><code>{{ b.z_bb_u if b.z_bb_u is not none else '-' }}</code></td>
-          <td><code>{{ b.z_tb_u if b.z_tb_u is not none else '-' }}</code></td>
-          <td>
-            {% set sg = b.status_gizi or 'Normal' %}
-            {% if 'Stunting' in sg or 'Sangat' in sg %}
-              <span class="badge badge-red">{{ sg }}</span>
-            {% elif 'kurang' in sg.lower() or 'lebih' in sg.lower() %}
-              <span class="badge badge-amber">{{ sg }}</span>
-            {% else %}
-              <span class="badge badge-green">{{ sg }}</span>
-            {% endif %}
-          </td>
-          <td>{{ b.alamat_dusun or '-' }}</td>
+        {% for participant in participant_rows %}
+        <tr data-page-row data-search="{{ participant.nama }} {{ participant.kategori }} {{ participant.id_peserta }} {{ participant.dusun }}">
+          <td><strong>{{ participant.nama }}</strong></td>
+          <td><code>{{ participant.id_peserta }}</code></td>
+          <td><span class="badge {% if participant.kategori == 'Ibu Hamil' %}badge-amber{% else %}badge-mocha{% endif %}">{{ participant.kategori }}</span></td>
+          <td>{{ participant.dusun }}</td>
+          <td><span class="badge badge-green">{{ participant.status }}</span></td>
         </tr>
         {% else %}
-        <tr>
-          <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 30px;">
-            Belum ada riwayat pemeriksaan pada periode ini.
-          </td>
+        <tr data-empty-row>
+          <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">Belum ada peserta aktif terdaftar.</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  <div class="dashboard-pagination" data-page-controls="tableRegisteredUsers" style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding-top:12px;">
+    <button type="button" class="btn btn-secondary btn-sm" data-page-prev aria-label="Halaman sebelumnya">&larr; Prev</button>
+    <span data-page-status aria-live="polite" style="font-size:.88rem;color:var(--text-muted);"></span>
+    <button type="button" class="btn btn-secondary btn-sm" data-page-next aria-label="Halaman berikutnya">Next &rarr;</button>
+  </div>
 </div>
+
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-page-controls]').forEach(function (controls) {
+    var table = document.getElementById(controls.getAttribute('data-page-controls'));
+    if (!table || !table.tBodies.length) return;
+    var tbody = table.tBodies[0];
+    var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-page-row]'));
+    var emptyRow = tbody.querySelector('[data-empty-row]');
+    var noMatchRow = null;
+    var search = document.querySelector('[data-page-search="' + table.id + '"]');
+    var prev = controls.querySelector('[data-page-prev]');
+    var next = controls.querySelector('[data-page-next]');
+    var status = controls.querySelector('[data-page-status]');
+    var pageSize = parseInt(table.getAttribute('data-page-size'), 10) || 10;
+    var page = 1;
+    var matchingRows = allRows.slice();
+
+    function renderPage() {
+      var totalPages = Math.max(1, Math.ceil(matchingRows.length / pageSize));
+      page = Math.min(Math.max(page, 1), totalPages);
+      var start = (page - 1) * pageSize;
+      allRows.forEach(function (row) { row.style.display = 'none'; });
+      matchingRows.slice(start, start + pageSize).forEach(function (row) { row.style.display = ''; });
+      if (emptyRow) emptyRow.style.display = allRows.length || matchingRows.length ? 'none' : '';
+      if (matchingRows.length === 0 && allRows.length > 0) {
+        if (!noMatchRow) {
+          noMatchRow = document.createElement('tr');
+          var noMatchCell = document.createElement('td');
+          noMatchCell.colSpan = table.tHead && table.tHead.rows.length ? table.tHead.rows[0].cells.length : 1;
+          noMatchCell.style.cssText = 'text-align:center;color:var(--text-muted);padding:24px;';
+          noMatchCell.textContent = 'Data tidak ditemukan.';
+          noMatchRow.appendChild(noMatchCell);
+          tbody.appendChild(noMatchRow);
+        }
+        noMatchRow.style.display = '';
+      } else if (noMatchRow) {
+        noMatchRow.style.display = 'none';
+      }
+      if (status) {
+        status.textContent = matchingRows.length
+          ? 'Halaman ' + page + ' dari ' + totalPages + ' · ' + matchingRows.length + ' peserta'
+          : 'Tidak ada peserta yang cocok · 0 peserta';
+      }
+      if (prev) prev.disabled = page <= 1 || matchingRows.length === 0;
+      if (next) next.disabled = page >= totalPages || matchingRows.length === 0;
+    }
+
+    if (search) {
+      search.addEventListener('input', function () {
+        var query = (search.value || '').trim().toLocaleLowerCase();
+        matchingRows = allRows.filter(function (row) {
+          var haystack = (row.getAttribute('data-search') || row.textContent || '').toLocaleLowerCase();
+          return !query || haystack.indexOf(query) !== -1;
+        });
+        page = 1;
+        renderPage();
+      });
+    }
+    if (prev) prev.addEventListener('click', function () { page -= 1; renderPage(); });
+    if (next) next.addEventListener('click', function () { page += 1; renderPage(); });
+    renderPage();
+  });
+
   var baseFont = { family: 'Plus Jakarta Sans, sans-serif', size: 12, color: '#46372E' };
   var axisStyle = { gridcolor: '#EDE3D7', zeroline: false, titlefont: { size: 12, color: '#6E5B50' }, tickfont: { size: 11, color: '#6E5B50' } };
   var plotCfg = { responsive: true, displayModeBar: false };

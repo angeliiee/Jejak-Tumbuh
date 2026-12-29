@@ -107,65 +107,119 @@
     });
   }
 
-  function setStepperActive(step) {
-    for (var i = 1; i <= 3; i++) {
-      var pillEl = document.getElementById('stepper-pill-' + i);
-      if (pillEl) {
-        pillEl.classList.remove('active', 'done');
-        if (i === step) pillEl.classList.add('active');
-        else if (i < step) pillEl.classList.add('done');
-      }
+  var landingSlides = Array.prototype.slice.call(document.querySelectorAll('.landing-container > section'));
+  var slidePrev = document.getElementById('landing-slide-prev');
+  var slideNext = document.getElementById('landing-slide-next');
+  var slidePosition = document.getElementById('landing-slide-position');
+  var landingFooter = document.getElementById('landingFooter');
+  var activeSlideIndex = 0;
+
+  function showLandingSlide(index, direction) {
+    if (!landingSlides.length) return;
+    activeSlideIndex = Math.max(0, Math.min(index, landingSlides.length - 1));
+    landingSlides.forEach(function (slide, slideIndex) {
+      var active = slideIndex === activeSlideIndex;
+      slide.classList.add('landing-slide');
+      slide.classList.toggle('is-current', active);
+      slide.classList.remove('slide-enter-next', 'slide-enter-prev');
+      if (active && direction === 'next') slide.classList.add('slide-enter-next');
+      if (active && direction === 'prev') slide.classList.add('slide-enter-prev');
+      slide.setAttribute('aria-hidden', active ? 'false' : 'true');
+      if (active) slide.classList.add('is-visible');
+    });
+    if (slidePrev) slidePrev.disabled = activeSlideIndex === 0;
+    if (slideNext) {
+      slideNext.disabled = activeSlideIndex === landingSlides.length - 1;
+      slideNext.setAttribute('aria-label', activeSlideIndex === landingSlides.length - 1 ? 'Bagian terakhir' : 'Bagian berikutnya');
     }
+    if (slidePosition) slidePosition.textContent = (activeSlideIndex + 1) + ' / ' + landingSlides.length;
+    if (landingFooter) landingFooter.hidden = activeSlideIndex !== landingSlides.length - 1;
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
-  // Smooth Stepper Scroll ke Section Tujuan (tanpa lock/lompatan balik)
+  function navigateLandingSlide(index, direction) {
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion || typeof document.startViewTransition !== 'function') {
+      showLandingSlide(index, direction);
+      return;
+    }
+    document.documentElement.setAttribute('data-landing-slide-direction', direction);
+    var transition = document.startViewTransition(function () { showLandingSlide(index); });
+    transition.finished.then(function () {
+      document.documentElement.removeAttribute('data-landing-slide-direction');
+    }, function () {
+      document.documentElement.removeAttribute('data-landing-slide-direction');
+    });
+  }
+
+  if (landingSlides.length) showLandingSlide(0);
+  if (slidePrev) slidePrev.addEventListener('click', function () { navigateLandingSlide(activeSlideIndex - 1, 'prev'); });
+  if (slideNext) slideNext.addEventListener('click', function () { navigateLandingSlide(activeSlideIndex + 1, 'next'); });
+
+  // Navigasi tautan di header/footer memilih slide yang memuat bagian tujuan.
+  document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      var hash = link.getAttribute('href');
+      if (!hash || hash === '#') return;
+      var target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      var slide = target && target.closest('.landing-container > section');
+      var index = slide ? landingSlides.indexOf(slide) : -1;
+      if (index >= 0) {
+        event.preventDefault();
+        showLandingSlide(index);
+      }
+    });
+  });
+
+  // CTA lama menuju section dengan ID step tetap membuka slide yang sesuai.
   window.goToStep = function (step) {
     if (step < 1 || step > 3) return;
-    setStepperActive(step);
-
     var targetSection = document.getElementById('step-' + step);
-    if (targetSection) {
-      var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      targetSection.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start'
-      });
-    }
+    var index = targetSection ? landingSlides.indexOf(targetSection) : -1;
+    if (index >= 0) showLandingSlide(index);
   };
-
-  // Update visual highlight stepper secara pasif mengikuti posisi section saat scroll
-  if ('IntersectionObserver' in window) {
-    var stepSections = [
-      document.getElementById('step-1'),
-      document.getElementById('step-2'),
-      document.getElementById('step-3')
-    ].filter(Boolean);
-
-    if (stepSections.length) {
-      var stepObserver = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            var num = Number(entry.target.id.replace('step-', ''));
-            if (num >= 1 && num <= 3) setStepperActive(num);
-          }
-        });
-      }, { rootMargin: '-25% 0px -55% 0px', threshold: 0 });
-      stepSections.forEach(function (sec) { stepObserver.observe(sec); });
-    }
-  }
 
   // Preview Dashboard Tabs
   window.switchPreviewTab = function (roleKey, tabButton) {
     document.querySelectorAll('.preview-tab').forEach(function (btn) {
       btn.classList.remove('active');
+      btn.setAttribute('aria-selected', 'false');
     });
-    if (tabButton) tabButton.classList.add('active');
+    if (tabButton) {
+      tabButton.classList.add('active');
+      tabButton.setAttribute('aria-selected', 'true');
+    }
 
     document.querySelectorAll('.preview-panel').forEach(function (panel) {
       panel.classList.remove('active');
+      panel.hidden = true;
     });
     var targetPanel = document.getElementById('preview-panel-' + roleKey);
-    if (targetPanel) targetPanel.classList.add('active');
+    if (targetPanel) {
+      targetPanel.hidden = false;
+      targetPanel.classList.add('active');
+    }
+  };
+
+  window.switchGuideStep = function (step, tabButton) {
+    var guidePanels = document.querySelectorAll('.usage-guide-panel');
+    var guideTabs = document.querySelectorAll('.usage-guide-step-link');
+    if (step < 0 || step >= guidePanels.length) return;
+    guidePanels.forEach(function (panel, index) {
+      var active = index === step;
+      panel.hidden = !active;
+      panel.classList.toggle('is-active', active);
+      panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+    });
+    guideTabs.forEach(function (tab, index) {
+      var active = index === step;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (active) tab.setAttribute('aria-current', 'step');
+      else tab.removeAttribute('aria-current');
+    });
+    if (tabButton) tabButton.focus({ preventScroll: true });
   };
 
   // Auth Tab Switcher (Login vs Register)
@@ -193,7 +247,9 @@
   if (registrationRole) {
     var parentFields = document.getElementById('registration-fields-ortu');
     var pregnancyFields = document.getElementById('registration-fields-ibu');
+    var addressFields = document.getElementById('registration-address-fields');
     var nameLabel = document.getElementById('registration-name-label');
+    var nameInput = document.getElementById('registration-name');
 
     function updateRegistrationFields() {
       var isPregnant = registrationRole.value === 'Ibu Hamil';
@@ -201,103 +257,26 @@
       parentFields.disabled = isPregnant;
       pregnancyFields.hidden = !isPregnant;
       pregnancyFields.disabled = !isPregnant;
+      addressFields.hidden = false;
+      addressFields.disabled = false;
       nameLabel.textContent = isPregnant ? 'Nama Ibu Hamil *' : 'Nama Orang Tua *';
+      nameInput.placeholder = isPregnant ? 'Nama lengkap ibu hamil' : 'Nama lengkap orang tua';
     }
 
     registrationRole.addEventListener('change', updateRegistrationFields);
     updateRegistrationFields();
   }
 
-  // Interactive six-stage usage guide (in-place switch, tanpa memaksa scroll layar)
-  var usageGuide = document.getElementById('usage-guide');
-  if (usageGuide) {
-    var guidePanels = Array.prototype.slice.call(usageGuide.querySelectorAll('[data-guide-panel]'));
-    var guideLinks = Array.prototype.slice.call(usageGuide.querySelectorAll('[data-guide-go]'));
-    var guidePrev = document.getElementById('usage-guide-prev');
-    var guideNext = document.getElementById('usage-guide-next');
-    var guideProgress = document.getElementById('usage-guide-progressbar');
-    var guideProgressFill = document.getElementById('usage-guide-progress-fill');
-    var guideCount = document.getElementById('usage-guide-count');
-    var guidePercent = document.getElementById('usage-guide-percent');
-    var activeGuideStep = -1;
-
-    function showGuideStep(step) {
-      if (step < 0 || step >= guidePanels.length || step === activeGuideStep) return;
-      activeGuideStep = step;
-
-      guidePanels.forEach(function (panel, index) {
-        var isActive = index === step;
-        panel.removeAttribute('hidden');
-        panel.classList.toggle('is-active', isActive);
-        panel.setAttribute('aria-hidden', isActive ? 'false' : 'true');
-      });
-
-      guideLinks.forEach(function (link, index) {
-        link.classList.toggle('is-active', index === step);
-        link.classList.toggle('is-done', index < step);
-        if (index === step) link.setAttribute('aria-current', 'step');
-        else link.removeAttribute('aria-current');
-      });
-
-      var current = step + 1;
-      var percent = Math.round((current / guidePanels.length) * 100);
-      if (guideCount) guideCount.textContent = 'Tahap ' + current + ' dari ' + guidePanels.length;
-      if (guidePercent) guidePercent.textContent = percent + '% selesai';
-      if (guideProgress) guideProgress.setAttribute('aria-valuenow', String(current));
-      if (guideProgressFill) guideProgressFill.style.width = percent + '%';
-
-      if (guidePrev) {
-        guidePrev.disabled = step === 0;
-        guidePrev.style.opacity = step === 0 ? '0.55' : '1';
-      }
-      if (guideNext) {
-        var nextLabel = guideNext.querySelector('span');
-        if (nextLabel) {
-          nextLabel.textContent = step === guidePanels.length - 1
-            ? 'Lanjut ke Autentikasi'
-            : 'Selanjutnya';
-        }
-      }
-    }
-
-    guideLinks.forEach(function (link) {
-      link.addEventListener('click', function () {
-        var step = Number(link.getAttribute('data-guide-go'));
-        showGuideStep(step);
-      });
-    });
-
-    if (guidePrev) {
-      guidePrev.addEventListener('click', function () {
-        if (activeGuideStep > 0) {
-          showGuideStep(activeGuideStep - 1);
-        }
-      });
-    }
-
-    if (guideNext) {
-      guideNext.addEventListener('click', function () {
-        if (activeGuideStep >= guidePanels.length - 1) {
-          window.goToStep(3);
-          return;
-        }
-        showGuideStep(activeGuideStep + 1);
-      });
-    }
-
-    showGuideStep(0);
-  }
-
   // 1-Click Demo Account Autofill & Submit
-  window.fillDemoAccount = function (emailOrUsername, password, autoSubmit) {
+  window.fillDemoAccount = function (registeredName, password, autoSubmit) {
     window.goToStep(3);
     window.switchAuthTab('login');
 
-    var emailInput = document.getElementById('login-email');
+    var nameInput = document.getElementById('login-name');
     var pwInput = document.getElementById('login-password');
     var submitBtn = document.getElementById('login-submit-btn');
 
-    if (emailInput) emailInput.value = emailOrUsername;
+    if (nameInput) nameInput.value = registeredName;
     if (pwInput) pwInput.value = password;
     if (autoSubmit && submitBtn) submitBtn.click();
   };

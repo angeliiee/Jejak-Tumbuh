@@ -10,21 +10,39 @@ from services import gizi
 from .connection import create_auth_client, get_supabase_client, is_connected, load_local_csv, save_local_csv
 
 
-def sign_up_user(email: str, password: str, role: str, nama: str) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+def normalize_whatsapp(value: Any) -> Optional[str]:
+    """Membersihkan nomor WhatsApp ke format internasional 62 dan memvalidasi panjangnya."""
+    digits = "".join(char for char in str(value or "") if char.isdigit())
+    if digits.startswith("08"):
+        digits = "62" + digits[1:]
+    elif digits.startswith("8"):
+        digits = "62" + digits
+    return digits if 10 <= len(digits) <= 15 else None
+
+
+def sign_up_user(email: str, password: str, role: str, nama: str, nomor_wa: str = "") -> Tuple[bool, str, Optional[Dict[str, Any]]]:
     """
     Registrasi mandiri pengguna baru menggunakan Supabase Auth.
     Mengenkripsi password secara aman dan menyimpan profil ke tabel users.
     """
     e_clean = email.strip().lower()
     n_clean = nama.strip()
-    if not e_clean or "@" not in e_clean:
-        return False, "Email tidak valid. Pastikan memasukkan alamat email yang benar.", None
     if len(password) < 6:
         return False, "Password minimal 6 karakter demi keamanan akun.", None
     if not n_clean:
         return False, "Nama lengkap wajib diisi.", None
     if role not in ["Kader", "Ibu Hamil", "Orang Tua Balita"]:
         return False, "Peran pengguna tidak valid.", None
+    wa_clean = normalize_whatsapp(nomor_wa) if str(nomor_wa or "").strip() else ""
+    if nomor_wa and not wa_clean:
+        return False, "Nomor WhatsApp wajib diisi dengan 10–15 digit yang valid.", None
+    if e_clean and ("@" not in e_clean or " " in e_clean):
+        return False, "Email tidak valid. Pastikan memasukkan alamat email yang benar.", None
+    if not e_clean:
+        if not wa_clean:
+            return False, "Nomor WhatsApp wajib diisi untuk membuat akun.", None
+        e_clean = f"{wa_clean}@users.jejaktumbuh.invalid"
+    username = email.strip().split("@")[0].lower() if email.strip() else wa_clean
 
     client = get_supabase_client()
     auth_client = create_auth_client() or client
@@ -40,7 +58,10 @@ def sign_up_user(email: str, password: str, role: str, nama: str) -> Tuple[bool,
                     "data": {
                         "role": role,
                         "nama": n_clean,
-                        "username": e_clean.split("@")[0]
+                        "username": username,
+                        "nomor_wa": wa_clean,
+                        "no_wa_norm": wa_clean,
+                        "nama_ortu": n_clean.casefold() if role == "Orang Tua Balita" else "",
                     }
                 }
             })
@@ -49,11 +70,14 @@ def sign_up_user(email: str, password: str, role: str, nama: str) -> Tuple[bool,
                 user_id = str(auth_res.user.id)
                 user_record = {
                     "id": user_id,
-                    "username": e_clean.split("@")[0],
+                    "username": username,
                     "email": e_clean,
                     "role": role,
                     "nama": n_clean,
-                    "id_peserta": ""
+                    "id_peserta": "",
+                    "nomor_wa": wa_clean,
+                    "no_wa_norm": wa_clean,
+                    "nama_ortu": n_clean.casefold() if role == "Orang Tua Balita" else "",
                 }
 
                 # 2. Simpan profil ke tabel public.users
@@ -68,6 +92,8 @@ def sign_up_user(email: str, password: str, role: str, nama: str) -> Tuple[bool,
         except Exception as e:
             err_msg = str(e)
             if "already registered" in err_msg.lower() or "unique" in err_msg.lower():
+                if not email.strip():
+                    return False, "Nomor WhatsApp ini sudah terdaftar. Silakan masuk atau gunakan nomor lain.", None
                 return False, "Email ini sudah terdaftar. Silakan login atau gunakan email lain.", None
             print(f"[Supabase] Auth sign_up error: {e}")
             # Fallback ke penyimpanan lokal jika koneksi Supabase terputus
@@ -79,18 +105,26 @@ def sign_up_user(email: str, password: str, role: str, nama: str) -> Tuple[bool,
     df = load_local_csv("users")
     if not df.empty and "email" in df.columns:
         if (df["email"].astype(str).str.lower() == e_clean).any():
+            if not email.strip():
+                return False, "Nomor WhatsApp ini sudah terdaftar pada sistem.", None
             return False, "Email ini sudah terdaftar pada sistem.", None
+    if not df.empty and "username" in df.columns:
+        if (df["username"].astype(str).str.lower() == username.lower()).any():
+            return False, "Nomor WhatsApp ini sudah terhubung ke akun lain.", None
 
     user_id = str(uuid.uuid4())
     pw_hash = gizi.hash_pw(password)
     user_record = {
         "id": user_id,
-        "username": e_clean.split("@")[0],
+        "username": username,
         "email": e_clean,
         "password_hash": pw_hash,
         "role": role,
         "nama": n_clean,
-        "id_peserta": ""
+        "id_peserta": "",
+        "nomor_wa": wa_clean,
+        "no_wa_norm": wa_clean,
+        "nama_ortu": n_clean.casefold() if role == "Orang Tua Balita" else "",
     }
 
     new_df = pd.concat([df, pd.DataFrame([user_record])], ignore_index=True)
@@ -104,12 +138,15 @@ def sign_up_user(email: str, password: str, role: str, nama: str) -> Tuple[bool,
 
 def sign_in_user(email_or_username: str, password: str) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
     """
-    Login mandiri pengguna menggunakan Supabase Auth (atau fallback lokal).
+    Login menggunakan nama terdaftar, dengan kompatibilitas username/email lama.
     Mengembalikan profil akun lengkap pengguna.
     """
-    target = email_or_username.strip().lower()
+    target = str(email_or_username or "").strip()
+    target_lower = target.casefold()
     if not target or not password:
-        return False, "Email dan password wajib diisi.", None
+        return False, "Nama dan password wajib diisi.", None
+    username_target = normalize_whatsapp(target) if "@" not in target else target_lower
+    username_target = username_target or target_lower
 
     client = get_supabase_client()
     auth_client = create_auth_client() or client
@@ -117,12 +154,29 @@ def sign_in_user(email_or_username: str, password: str) -> Tuple[bool, str, Opti
     # Coba via Supabase Auth jika online
     if is_connected() and client and auth_client:
         try:
-            # Jika user memasukkan username tanpa @, cek email terlebih dahulu di users table
-            lookup_email = target
-            if "@" not in target:
-                u_lookup = client.table("users").select("email").eq("username", target).limit(1).execute()
-                if u_lookup.data and len(u_lookup.data) > 0:
-                    lookup_email = u_lookup.data[0]["email"]
+            lookup_email = target_lower if "@" in target_lower else ""
+            name_profile = None
+
+            if not lookup_email:
+                name_res = client.table("users").select("*").ilike("nama", target).execute()
+                name_matches = [
+                    record for record in (name_res.data or [])
+                    if str(record.get("nama", "")).strip().casefold() == target_lower
+                ]
+                if len(name_matches) > 1:
+                    return False, "Lebih dari satu akun memakai nama ini. Hubungi pengelola Posyandu untuk membedakan akun sebelum masuk.", None
+                if name_matches:
+                    name_profile = name_matches[0]
+                    lookup_email = str(name_profile.get("email", "")).strip().lower()
+
+            # Username tetap didukung untuk akun lama dan akses demo kader.
+            if not lookup_email and "@" not in target_lower:
+                u_lookup = client.table("users").select("email").eq("username", username_target).limit(1).execute()
+                if u_lookup.data:
+                    lookup_email = str(u_lookup.data[0].get("email", "")).strip().lower()
+
+            if not lookup_email:
+                lookup_email = target_lower
 
             auth_res = auth_client.auth.sign_in_with_password({
                 "email": lookup_email,
@@ -133,8 +187,10 @@ def sign_in_user(email_or_username: str, password: str) -> Tuple[bool, str, Opti
                 uid = str(auth_res.user.id)
                 # Ambil profil dari tabel users
                 prof_res = client.table("users").select("*").eq("id", uid).limit(1).execute()
-                if prof_res.data and len(prof_res.data) > 0:
+                if prof_res.data:
                     profile = prof_res.data[0]
+                elif name_profile:
+                    profile = name_profile
                 else:
                     # Buat record default dari metadata jika belum ada
                     meta = auth_res.user.user_metadata or {}
@@ -155,15 +211,26 @@ def sign_in_user(email_or_username: str, password: str) -> Tuple[bool, str, Opti
         except Exception as e:
             err_str = str(e).lower()
             if "invalid login credentials" in err_str or "invalid_grant" in err_str:
-                return False, "Email atau password salah. Silakan periksa kembali.", None
+                return False, "Nama atau password salah. Silakan periksa kembali.", None
             print(f"[Supabase] Sign in error: {e}")
 
     # Fallback lokal
     df = load_local_csv("users")
     if not df.empty:
-        # Cari berdasarkan email atau username
-        mask = (df["email"].astype(str).str.lower() == target) if "@" in target else (df["username"].astype(str).str.lower() == target)
-        matched = df[mask]
+        matched = df.iloc[0:0]
+        if "nama" in df.columns and "@" not in target_lower:
+            name_mask = df["nama"].fillna("").astype(str).str.strip().str.casefold() == target_lower
+            name_matches = df[name_mask]
+            if len(name_matches) > 1:
+                return False, "Lebih dari satu akun memakai nama ini. Hubungi pengelola Posyandu untuk membedakan akun sebelum masuk.", None
+            if len(name_matches) == 1:
+                matched = name_matches
+
+        if matched.empty and "@" in target_lower and "email" in df.columns:
+            matched = df[df["email"].fillna("").astype(str).str.casefold() == target_lower]
+        elif matched.empty and "username" in df.columns:
+            matched = df[df["username"].fillna("").astype(str).str.casefold().isin({target_lower, str(username_target).casefold()})]
+
         if not matched.empty:
             stored_hash = matched.iloc[0].get("password_hash", "")
             if stored_hash == gizi.hash_pw(password):
@@ -171,7 +238,7 @@ def sign_in_user(email_or_username: str, password: str) -> Tuple[bool, str, Opti
                 user_safe.pop("password_hash", None)
                 return True, "Login berhasil!", user_safe
 
-    return False, "Akun tidak ditemukan atau password salah.", None
+    return False, "Akun tidak ditemukan atau nama/password salah.", None
 
 
 def sign_out_user() -> bool:

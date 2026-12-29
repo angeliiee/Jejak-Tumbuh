@@ -78,28 +78,10 @@
 
   <main class="landing-container">
 
-    <!-- Compact Onboarding Stepper Bar -->
-    <div class="landing-stepper-bar" aria-label="Navigasi Cepat Tahapan">
-      <button type="button" class="stepper-pill active" id="stepper-pill-1" onclick="goToStep(1)">
-        <span class="stepper-dot"></span>
-        <span>1. Pengenalan</span>
-      </button>
-      <div class="stepper-line" aria-hidden="true"></div>
-      <button type="button" class="stepper-pill" id="stepper-pill-2" onclick="goToStep(2)">
-        <span class="stepper-dot"></span>
-        <span>2. Alur Posyandu</span>
-      </button>
-      <div class="stepper-line" aria-hidden="true"></div>
-      <button type="button" class="stepper-pill" id="stepper-pill-3" onclick="goToStep(3)">
-        <span class="stepper-dot"></span>
-        <span>3. Masuk / Daftar</span>
-      </button>
-    </div>
-
     <!-- ═══════════════════════════════════════════════════════════
          2. HERO SECTION (HEADLINE, DESKRIPSI, CTA & ILUSTRASI 4 KARAKTER)
     ═══════════════════════════════════════════════════════════ -->
-    <section class="landing-section landing-card landing-step active" id="step-1">
+    <section class="landing-section landing-card landing-step active is-current" id="step-1">
       <div class="welcome-hero">
         <div class="welcome-left">
           <div class="welcome-logo-box">
@@ -254,15 +236,15 @@
           <p class="section-subheading" style="margin:0;">Contoh tampilan visual aplikasi saat digunakan oleh Kader, Orang Tua Balita, dan Ibu Hamil.</p>
         </div>
         <div class="preview-tab-group" role="tablist" aria-label="Pilih pratinjau dashboard">
-          <button type="button" class="preview-tab active" data-preview-target="kader" onclick="switchPreviewTab('kader', this)">Dashboard Kader</button>
-          <button type="button" class="preview-tab" data-preview-target="ortu" onclick="switchPreviewTab('ortu', this)">KMS Balita</button>
-          <button type="button" class="preview-tab" data-preview-target="ibu" onclick="switchPreviewTab('ibu', this)">Buku KIA Ibu</button>
+          <button type="button" role="tab" aria-selected="true" aria-controls="preview-panel-kader" class="preview-tab active" data-preview-target="kader" onclick="switchPreviewTab('kader', this)">Dashboard Kader</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="preview-panel-ortu" class="preview-tab" data-preview-target="ortu" onclick="switchPreviewTab('ortu', this)">KMS Balita</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="preview-panel-ibu" class="preview-tab" data-preview-target="ibu" onclick="switchPreviewTab('ibu', this)">Buku KIA Ibu</button>
         </div>
       </div>
 
       <div class="preview-stage">
         <!-- Preview Panel 1: Kader -->
-        <div class="preview-panel active" id="preview-panel-kader">
+        <div class="preview-panel active" id="preview-panel-kader" role="tabpanel" tabindex="0">
           <div class="preview-window-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
             <span class="preview-url">Pratinjau · /kader/dashboard</span>
@@ -307,7 +289,7 @@
         </div>
 
         <!-- Preview Panel 2: Ortu -->
-        <div class="preview-panel" id="preview-panel-ortu">
+        <div class="preview-panel" id="preview-panel-ortu" role="tabpanel" tabindex="0" hidden>
           <div class="preview-window-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
             <span class="preview-url">Pratinjau · /ortu/dashboard</span>
@@ -336,7 +318,7 @@
         </div>
 
         <!-- Preview Panel 3: Ibu -->
-        <div class="preview-panel" id="preview-panel-ibu">
+        <div class="preview-panel" id="preview-panel-ibu" role="tabpanel" tabindex="0" hidden>
           <div class="preview-window-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
             <span class="preview-url">Pratinjau · /ibu/dashboard</span>
@@ -374,57 +356,44 @@
         <p class="guide-desc">Ikuti alur ringkas berikut mulai dari mengenal layanan hingga memantau riwayat kesehatan keluarga.</p>
       </div>
 
-      <div class="usage-guide-scroll-track" id="usage-guide-scroll-track">
-        <div class="usage-guide-pin">
-          <div class="feature-steps-box usage-guide" id="usage-guide">
-            <div class="usage-guide-progress" aria-label="Kemajuan panduan">
-              <div class="usage-guide-progress-labels">
-                <span id="usage-guide-count">Tahap 1 dari 6</span>
-                <span id="usage-guide-percent">17% selesai</span>
-              </div>
-              <div class="usage-guide-track" role="progressbar" aria-label="Progres panduan" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" id="usage-guide-progressbar">
-                <span id="usage-guide-progress-fill"></span>
-              </div>
+      <div class="feature-steps-box usage-guide" id="usage-guide">
+            <div class="usage-guide-step-nav" role="tablist" aria-label="Pilih langkah penggunaan">
+              <button type="button" role="tab" class="usage-guide-step-link is-active" aria-selected="true" aria-controls="guide-panel-0" onclick="switchGuideStep(0, this)"><span>01</span><small>Mulai</small></button>
+              <button type="button" role="tab" class="usage-guide-step-link" aria-selected="false" aria-controls="guide-panel-1" onclick="switchGuideStep(1, this)"><span>02</span><small>Masuk</small></button>
+              <button type="button" role="tab" class="usage-guide-step-link" aria-selected="false" aria-controls="guide-panel-2" onclick="switchGuideStep(2, this)"><span>03</span><small>Daftar</small></button>
+              <button type="button" role="tab" class="usage-guide-step-link" aria-selected="false" aria-controls="guide-panel-3" onclick="switchGuideStep(3, this)"><span>04</span><small>Dashboard</small></button>
+              <button type="button" role="tab" class="usage-guide-step-link" aria-selected="false" aria-controls="guide-panel-4" onclick="switchGuideStep(4, this)"><span>05</span><small>Layanan</small></button>
+              <button type="button" role="tab" class="usage-guide-step-link" aria-selected="false" aria-controls="guide-panel-5" onclick="switchGuideStep(5, this)"><span>06</span><small>Pantau</small></button>
             </div>
-
-            <nav class="usage-guide-step-nav" aria-label="Pilih tahap panduan">
-              <button type="button" class="usage-guide-step-link is-active" data-guide-go="0" aria-current="step" aria-label="Tahap 1: Halaman utama"><span>1</span><small>Halaman awal</small></button>
-              <button type="button" class="usage-guide-step-link" data-guide-go="1" aria-label="Tahap 2: Login"><span>2</span><small>Login</small></button>
-              <button type="button" class="usage-guide-step-link" data-guide-go="2" aria-label="Tahap 3: Registrasi"><span>3</span><small>Registrasi</small></button>
-              <button type="button" class="usage-guide-step-link" data-guide-go="3" aria-label="Tahap 4: Dashboard"><span>4</span><small>Dashboard</small></button>
-              <button type="button" class="usage-guide-step-link" data-guide-go="4" aria-label="Tahap 5: Fitur"><span>5</span><small>Fitur</small></button>
-              <button type="button" class="usage-guide-step-link" data-guide-go="5" aria-label="Tahap 6: Riwayat"><span>6</span><small>Riwayat</small></button>
-            </nav>
-
-            <div class="usage-guide-panels" aria-live="polite" aria-atomic="true">
-              <article class="usage-guide-panel is-active" data-guide-panel="0" aria-hidden="false">
+            <div class="usage-guide-panels">
+              <article class="usage-guide-panel is-active" id="guide-panel-0" role="tabpanel" data-guide-panel="0">
                 <div class="usage-guide-icon"><i class="fas fa-house-user" aria-hidden="true"></i></div>
                 <div class="usage-guide-copy">
                   <span class="usage-guide-kicker">TAHAP 01 · MULAI</span>
                   <h3>Mengenal halaman utama</h3>
                   <p>Halaman utama memperkenalkan JEJAK TUMBUH dan menyediakan alur panduan serta akses cepat menuju formulir autentikasi.</p>
-                  <div class="usage-guide-tip"><i class="fas fa-lightbulb" aria-hidden="true"></i><span>Klik nomor tahap atau tombol Sebelumnya/Selanjutnya untuk menelusuri langkah dengan nyaman.</span></div>
+                  <div class="usage-guide-tip"><i class="fas fa-lightbulb" aria-hidden="true"></i><span>Pilih langkah di atas untuk melihat panduan secara ringkas.</span></div>
                 </div>
               </article>
-              <article class="usage-guide-panel" data-guide-panel="1" aria-hidden="true">
+              <article class="usage-guide-panel" id="guide-panel-1" role="tabpanel" data-guide-panel="1" hidden>
                 <div class="usage-guide-icon"><i class="fas fa-right-to-bracket" aria-hidden="true"></i></div>
                 <div class="usage-guide-copy">
                   <span class="usage-guide-kicker">TAHAP 02 · AKUN</span>
                   <h3>Masuk ke akun</h3>
-                  <p>Pada bagian autentikasi, buka tab <strong>Masuk</strong>, masukkan username atau alamat email dan kata sandi, lalu klik <strong>Masuk ke Dashboard</strong>.</p>
+                  <p>Pada bagian autentikasi, buka tab <strong>Masuk</strong>, masukkan nama yang digunakan saat mendaftar dan kata sandi, lalu klik <strong>Masuk ke Dashboard</strong>.</p>
                   <div class="usage-guide-tip"><i class="fas fa-lock" aria-hidden="true"></i><span>Tersedia pula kartu akun demo untuk simulasi langsung tiga peran.</span></div>
                 </div>
               </article>
-              <article class="usage-guide-panel" data-guide-panel="2" aria-hidden="true">
+              <article class="usage-guide-panel" id="guide-panel-2" role="tabpanel" data-guide-panel="2" hidden>
                 <div class="usage-guide-icon"><i class="fas fa-user-plus" aria-hidden="true"></i></div>
                 <div class="usage-guide-copy">
                   <span class="usage-guide-kicker">TAHAP 03 · AKUN BARU</span>
                   <h3>Registrasi pengguna baru</h3>
-                  <p>Pilih tab <strong>Daftar Baru</strong>, tentukan peran Ibu Hamil atau Orang Tua Balita, dan lengkapi biodata. Akun Kader dikelola oleh pengelola Posyandu.</p>
+                  <p>Pilih tab <strong>Daftar Baru</strong>, tentukan peran Ibu Hamil atau Orang Tua Balita, lalu lengkapi data dan nomor WhatsApp aktif.</p>
                   <div class="usage-guide-tip"><i class="fas fa-clipboard-check" aria-hidden="true"></i><span>Pastikan alamat, RT, RW, dan dusun terisi lengkap sebelum mengirim.</span></div>
                 </div>
               </article>
-              <article class="usage-guide-panel" data-guide-panel="3" aria-hidden="true">
+              <article class="usage-guide-panel" id="guide-panel-3" role="tabpanel" data-guide-panel="3" hidden>
                 <div class="usage-guide-icon"><i class="fas fa-table-columns" aria-hidden="true"></i></div>
                 <div class="usage-guide-copy">
                   <span class="usage-guide-kicker">TAHAP 04 · DASHBOARD</span>
@@ -433,7 +402,7 @@
                   <div class="usage-guide-tip"><i class="fas fa-compass" aria-hidden="true"></i><span>Pada layar smartphone, menu dapat dibuka melalui tombol garis tiga di pojok kiri atas.</span></div>
                 </div>
               </article>
-              <article class="usage-guide-panel" data-guide-panel="4" aria-hidden="true">
+              <article class="usage-guide-panel" id="guide-panel-4" role="tabpanel" data-guide-panel="4" hidden>
                 <div class="usage-guide-icon"><i class="fas fa-stethoscope" aria-hidden="true"></i></div>
                 <div class="usage-guide-copy">
                   <span class="usage-guide-kicker">TAHAP 05 · LAYANAN</span>
@@ -442,7 +411,7 @@
                   <div class="usage-guide-tip"><i class="fas fa-hand-pointer" aria-hidden="true"></i><span>Kalkulasi Z-Score WHO dan skrining risiko muncul langsung saat input data.</span></div>
                 </div>
               </article>
-              <article class="usage-guide-panel" data-guide-panel="5" aria-hidden="true">
+              <article class="usage-guide-panel" id="guide-panel-5" role="tabpanel" data-guide-panel="5" hidden>
                 <div class="usage-guide-icon"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></div>
                 <div class="usage-guide-copy">
                   <span class="usage-guide-kicker">TAHAP 06 · PEMANTAUAN</span>
@@ -453,18 +422,6 @@
               </article>
             </div>
 
-            <div class="usage-guide-controls">
-              <button type="button" class="btn btn-secondary" id="usage-guide-prev" disabled>
-                <i class="fas fa-arrow-left" aria-hidden="true"></i>
-                <span>Sebelumnya</span>
-              </button>
-              <button type="button" class="btn btn-primary" id="usage-guide-next">
-                <span>Selanjutnya</span>
-                <i class="fas fa-arrow-right" aria-hidden="true"></i>
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -527,8 +484,8 @@
           <!-- Form Login -->
           <form id="form-login" action="{{ url_for('auth.login') }}" method="POST">
             <div class="form-group">
-              <label class="form-label" for="login-email">Username atau Alamat Email</label>
-              <input type="text" class="form-control" id="login-email" name="username_or_email" placeholder="contoh: kader1 atau ort001@posyandu.id" required>
+              <label class="form-label" for="login-name">Nama Terdaftar</label>
+              <input type="text" class="form-control" id="login-name" name="nama" placeholder="Masukkan nama yang digunakan saat mendaftar" autocomplete="name" required>
             </div>
 
             <div class="form-group">
@@ -558,8 +515,20 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="registration-email">Alamat Email *</label>
-              <input type="email" class="form-control" id="registration-email" name="email" placeholder="contoh: siti@email.com" required>
+              <label class="form-label" for="registration-whatsapp">Nomor WhatsApp aktif *</label>
+              <input type="tel" inputmode="tel" autocomplete="tel" class="form-control" id="registration-whatsapp" name="nomor_wa" placeholder="08xxxxxxxxxx" required aria-describedby="registration-whatsapp-help">
+              <small id="registration-whatsapp-help" class="form-help">10–15 digit. Nomor aktif untuk koordinasi.</small>
+            </div>
+
+            <div class="registration-password-group">
+              <div class="form-group">
+                <label class="form-label" for="registration-pw">Password *</label>
+                <input type="password" class="form-control" id="registration-pw" name="password" placeholder="Min. 6 karakter" required minlength="6">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="registration-pw-confirm">Konfirmasi Password *</label>
+                <input type="password" class="form-control" id="registration-pw-confirm" name="password_confirm" placeholder="Ulangi password" required minlength="6">
+              </div>
             </div>
 
             <fieldset class="form-role-fields" id="registration-fields-ortu">
@@ -602,11 +571,12 @@
               </div>
             </fieldset>
 
-            <div class="form-group">
-              <label class="form-label" for="registration-address">Alamat *</label>
-              <input type="text" class="form-control" id="registration-address" name="alamat" placeholder="Nama jalan atau nomor rumah" required>
-            </div>
-            <div class="form-row">
+            <fieldset id="registration-address-fields" class="form-role-fields">
+              <legend class="form-label">Alamat</legend>
+              <div class="form-group">
+                <label class="form-label" for="registration-address">Alamat *</label>
+                <input type="text" class="form-control" id="registration-address" name="alamat" placeholder="Nama jalan atau nomor rumah" required>
+              </div>
               <div class="form-group">
                 <label class="form-label" for="registration-rt">RT *</label>
                 <input type="text" class="form-control" id="registration-rt" name="rt" required>
@@ -615,26 +585,15 @@
                 <label class="form-label" for="registration-rw">RW *</label>
                 <input type="text" class="form-control" id="registration-rw" name="rw" required>
               </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="registration-dusun">Dusun *</label>
-              <input type="text" class="form-control" id="registration-dusun" name="alamat_dusun" required>
-            </div>
-
-            <div class="form-row">
               <div class="form-group">
-                <label class="form-label" for="registration-pw">Password *</label>
-                <input type="password" class="form-control" id="registration-pw" name="password" placeholder="Min. 6 karakter" required minlength="6">
+                <label class="form-label" for="registration-dusun">Dusun *</label>
+                <input type="text" class="form-control" id="registration-dusun" name="alamat_dusun" required>
               </div>
-              <div class="form-group">
-                <label class="form-label" for="registration-pw-confirm">Konfirmasi Password *</label>
-                <input type="password" class="form-control" id="registration-pw-confirm" name="password_confirm" placeholder="Ulangi password" required minlength="6">
-              </div>
-            </div>
+            </fieldset>
 
             <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">
               <i class="fas fa-check-circle"></i>
-              <span>Daftarkan Akun Sekarang</span>
+              <span>Daftar Akun Baru <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
             </button>
           </form>
         </div>
@@ -655,7 +614,7 @@
                 <div class="demo-actor-avatar kader"><i class="fas fa-user-nurse"></i></div>
                 <div class="demo-actor-meta">
                   <div class="name">Kader Citra Wijaya</div>
-                  <div class="cred">user: <code>kader1</code> | pass: <code>kader123</code></div>
+                  <div class="cred">akun demo: <code>kader1</code> | pass: <code>kader123</code></div>
                 </div>
               </div>
               <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
@@ -666,7 +625,7 @@
                 <div class="demo-actor-avatar ortu"><i class="fas fa-baby"></i></div>
                 <div class="demo-actor-meta">
                   <div class="name">Dewi Kusuma (Ibu Balita)</div>
-                  <div class="cred">user: <code>ort001</code> | pass: <code>demo123</code></div>
+                  <div class="cred">akun demo: <code>ort001</code> | pass: <code>demo123</code></div>
                 </div>
               </div>
               <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
@@ -677,7 +636,7 @@
                 <div class="demo-actor-avatar ibu"><i class="fas fa-female"></i></div>
                 <div class="demo-actor-meta">
                   <div class="name">Rina Setiawan (Ibu Hamil)</div>
-                  <div class="cred">user: <code>ibu001</code> | pass: <code>demo123</code></div>
+                  <div class="cred">akun demo: <code>ibu001</code> | pass: <code>demo123</code></div>
                 </div>
               </div>
               <button type="button" class="btn-fill-demo">1-Klik Masuk &rarr;</button>
@@ -693,20 +652,38 @@
 
     <!-- Informasi Penutup CTA -->
     <section class="landing-closing-banner reveal-on-scroll">
-      <div>
+      <div class="closing-cta-header">
+        <span class="badge closing-cta-badge">Langkah Terakhir Menuju Posyandu Modern</span>
         <h2>Siap Mendigitalisasi Layanan Posyandu di Wilayah Anda?</h2>
-        <p>Mulai pencatatan terstruktur untuk kesehatan ibu dan tumbuh kembang balita yang lebih terjaga.</p>
+        <p>Catat tumbuh kembang balita dan pantau kehamilan lebih rapi—dari kader hingga keluarga.</p>
+        <div class="closing-cta-actions">
+          <button type="button" class="btn btn-primary" onclick="goToStep(3)">Masuk ke Sistem</button>
+          <a href="{{ url_for('auth.panduan_view') }}" class="btn btn-secondary">Baca Panduan</a>
+        </div>
+        <ul class="closing-cta-highlights" aria-label="Manfaat JEJAK TUMBUH">
+          <li><i class="fas fa-check-circle" aria-hidden="true"></i>Standar WHO &amp; Kemenkes RI</li>
+          <li><i class="fas fa-check-circle" aria-hidden="true"></i>Terhubung WhatsApp Kader</li>
+          <li><i class="fas fa-check-circle" aria-hidden="true"></i>Arsip &amp; Laporan Terstruktur</li>
+        </ul>
       </div>
-      <div class="closing-cta-actions">
-        <button type="button" class="btn btn-primary" onclick="goToStep(3)">Masuk ke Sistem</button>
-        <a href="{{ url_for('auth.panduan_view') }}" class="btn btn-secondary">Baca Panduan</a>
-      </div>
+      <figure class="closing-animation-stage" aria-label="Ilustrasi Posyandu Mawar bersama kader, keluarga, dan tenaga kesehatan">
+        {{ posyandu_art|safe }}
+      </figure>
     </section>
 
+    <nav class="landing-slide-nav" aria-label="Navigasi bagian landing page">
+      <button type="button" class="btn btn-secondary" id="landing-slide-prev" aria-label="Bagian sebelumnya">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i><span>Prev</span>
+      </button>
+      <span id="landing-slide-position" class="landing-slide-position" aria-live="polite">1 / 8</span>
+      <button type="button" class="btn btn-primary" id="landing-slide-next" aria-label="Bagian berikutnya">
+        <span>Next</span><i class="fas fa-arrow-right" aria-hidden="true"></i>
+      </button>
+    </nav>
   </main>
 
   <!-- Footer -->
-  <footer class="landing-footer">
+  <footer class="landing-footer" id="landingFooter" hidden>
     <div class="landing-footer-inner">
       <div>
         <div class="footer-brand">JEJAK TUMBUH — Posyandu Digital</div>
@@ -737,5 +714,6 @@
 
   <script src="{{ url_for('static', filename='js/landing.js') }}"></script>
   <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/searchable_select.js') }}"></script>
 </body>
 </html>

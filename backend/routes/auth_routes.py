@@ -31,11 +31,11 @@ def index():
 @auth_bp.route("/login", methods=["POST"])
 def login():
     """Proses login pengguna (termasuk 1-klik akun demo)."""
-    target = request.form.get("username_or_email", "").strip()
+    target = request.form.get("nama", request.form.get("username_or_email", "")).strip()
     password = request.form.get("password", "")
 
     if not target or not password:
-        flash("Username/email dan kata sandi wajib diisi.", "danger")
+        flash("Nama terdaftar dan kata sandi wajib diisi.", "danger")
         return redirect(url_for("auth.landing"))
 
     sukses, pesan, user_prof = database.sign_in_user(target, password)
@@ -47,6 +47,8 @@ def login():
         session["user_role"] = user_prof.get("role") or "Kader"
         session["user_email"] = user_prof.get("email") or ""
         session["id_peserta"] = user_prof.get("id_peserta") or ""
+        session["no_wa_norm"] = user_prof.get("no_wa_norm") or user_prof.get("nomor_wa") or ""
+        session["nama_ortu"] = user_prof.get("nama_ortu") or ""
 
         flash(
             f"Selamat datang, {session['user_name']}! Berhasil masuk sebagai {session['user_role']}.",
@@ -54,7 +56,7 @@ def login():
         )
         return redirect(url_for(role_home_endpoint(session["user_role"])))
 
-    flash(pesan or "Login gagal. Periksa kembali username/email dan kata sandi Anda.", "danger")
+    flash(pesan or "Login gagal. Periksa kembali nama dan kata sandi Anda.", "danger")
     return redirect(url_for("auth.landing"))
 
 
