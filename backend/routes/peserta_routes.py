@@ -3,6 +3,7 @@ Blueprint Route Peserta: Dashboard Orang Tua Balita & Dashboard Ibu Hamil.
 """
 from datetime import date, datetime
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+import pandas as pd
 
 from backend.decorators import login_required, role_required
 import database
@@ -16,6 +17,42 @@ from services.dashboard_service import (
 peserta_bp = Blueprint("peserta", __name__)
 
 
+def _is_demo_ortu_account(account):
+    """Cocokkan identitas akun demo bawaan secara eksplisit."""
+    if str(session.get("user_role", "")).strip() != "Orang Tua Balita":
+        return False
+    username = str(account.get("username", "")).strip().casefold()
+    participant_id = str(account.get("id_peserta") or session.get("id_peserta", "")).strip().upper()
+    session_user = str(session.get("user_id", "")).strip().casefold()
+    return username == "ort001" or (not username and (participant_id == "ORT001" or session_user == "ort001"))
+
+
+def _demo_ortu_exam_history():
+    """Riwayat fallback milik BLT001 untuk demo saat data pemeriksaan kosong."""
+    return pd.DataFrame([
+        {
+            "id_peserta": "BLT001", "tanggal_pemeriksaan": "2026-06-30", "usia_bulan": 18.0,
+            "berat_kg": 10.5, "tinggi_cm": 80.2, "z_bb_u": 0.2, "z_tb_u": 0.1,
+            "status_gizi": "Normal", "jadwal_berikutnya": "2026-07-28", "imunisasi": "Lengkap sesuai usia",
+        },
+        {
+            "id_peserta": "BLT001", "tanggal_pemeriksaan": "2026-08-28", "usia_bulan": 20.0,
+            "berat_kg": 10.9, "tinggi_cm": 82.8, "z_bb_u": 0.1, "z_tb_u": 0.2,
+            "status_gizi": "Normal", "jadwal_berikutnya": "2026-09-25", "imunisasi": "Lengkap sesuai usia",
+        },
+        {
+            "id_peserta": "BLT001", "tanggal_pemeriksaan": "2026-10-25", "usia_bulan": 22.0,
+            "berat_kg": 11.3, "tinggi_cm": 85.1, "z_bb_u": 0.2, "z_tb_u": 0.3,
+            "status_gizi": "Normal", "jadwal_berikutnya": "2026-11-22", "imunisasi": "Lengkap sesuai usia",
+        },
+        {
+            "id_peserta": "BLT001", "tanggal_pemeriksaan": "2026-12-20", "usia_bulan": 24.0,
+            "berat_kg": 11.7, "tinggi_cm": 87.0, "z_bb_u": 0.3, "z_tb_u": 0.2,
+            "status_gizi": "Normal", "jadwal_berikutnya": "2027-01-17", "imunisasi": "Lengkap sesuai usia",
+        },
+    ])
+
+
 @peserta_bp.route("/ortu/dashboard")
 @login_required
 @role_required(["Orang Tua Balita"])
@@ -25,8 +62,16 @@ def ortu_dashboard():
     selected_kid_id = request.args.get("anak", "").strip().upper()
     account = database.get_user_profile_by_id(str(user_id)) or {}
     parent_name = str(account.get("nama") or session.get("user_name") or "Orang Tua").strip()
+    is_demo_ortu = _is_demo_ortu_account(account)
 
-    kids_df = database.get_children_by_parent_user_id(user_id)
+    if is_demo_ortu:
+        demo_child = database.get_peserta_by_id("BLT001")
+        if demo_child and str(demo_child.get("jenis_peserta", "")).strip() == "Balita" and str(demo_child.get("id_orang_tua", "")).strip().upper() == "ORT001":
+            kids_df = pd.DataFrame([demo_child])
+        else:
+            kids_df = pd.DataFrame()
+    else:
+        kids_df = database.get_children_by_parent_user_id(user_id)
     if not kids_df.empty and "jenis_peserta" in kids_df.columns:
         kids_df = kids_df[kids_df["jenis_peserta"].astype(str).str.strip() == "Balita"]
 
@@ -45,6 +90,8 @@ def ortu_dashboard():
         )
         k_id = current_kid.get("id_peserta", "")
         hist_df = database.get_pemeriksaan_by_peserta(k_id)
+        if is_demo_ortu and str(k_id).strip().upper() == "BLT001" and hist_df.empty:
+            hist_df = _demo_ortu_exam_history()
         sex = current_kid.get("jenis_kelamin", "Perempuan")
         chart_kms_data, exam_history, latest_exam = build_kms_chart_payload(hist_df, sex)
 

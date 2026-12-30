@@ -109,6 +109,19 @@ def fmt_date(d) -> str:
         return str(d)
 
 
+def is_demo_account(user: Dict[str, Any]) -> bool:
+    """Kenali hanya dua akun peserta demo bawaan; akun daftar baru tetap non-demo."""
+    if user.get("is_demo") is True:
+        return True
+    username = str(user.get("username", "")).strip().casefold()
+    participant_id = str(user.get("id_peserta", "")).strip().upper()
+    role = str(user.get("role", "")).strip()
+    return (
+        (role == "Orang Tua Balita" and (username == "ort001" or participant_id == "ORT001"))
+        or (role == "Ibu Hamil" and (username == "ibu001" or participant_id == "IBU001"))
+    )
+
+
 # ====================================================================
 # CSS PINK PASTEL — LANDING PAGE ONLY
 # ====================================================================
@@ -381,6 +394,8 @@ def landing_and_auth_page():
                     else:
                         sukses, msg, user_profile = database.sign_in_user(email_in, pw_in)
                         if sukses and user_profile:
+                            user_profile = dict(user_profile)
+                            user_profile["is_demo"] = is_demo_account(user_profile)
                             st.session_state["user"] = user_profile
                             st.success("Login berhasil! Mengalihkan ke dashboard...")
                             st.rerun()
@@ -432,6 +447,8 @@ def landing_and_auth_page():
                         if sukses_reg:
                             st.success(f"✅ {msg_reg}")
                             st.balloons()
+                            created_user = dict(created_user or {})
+                            created_user["is_demo"] = False
                             st.session_state["user"] = created_user
                             st.rerun()
                         else:
@@ -1213,11 +1230,14 @@ def view_kader_riwayat_laporan():
 def _resolve_ibu_record(user: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     uid = str(user.get("id", ""))
     pid = user.get("id_peserta", "")
-    if pid:
+    if pid and is_demo_account(user):
         p = database.get_peserta_by_id(pid)
-        if p:
+        if p and str(p.get("jenis_peserta", "")) == "Ibu Hamil":
             return p
-    return database.get_peserta_by_user_id(uid)
+    owned = database.get_peserta_by_user_id(uid)
+    if owned and (not pid or str(owned.get("id_peserta", "")) == str(pid)):
+        return owned
+    return None
 
 
 def view_ibu_dashboard(user: Dict[str, Any]):
@@ -1229,6 +1249,14 @@ def view_ibu_dashboard(user: Dict[str, Any]):
     pid = ibu_info.get("id_peserta", "")
     all_ibu = database.get_pemeriksaan_ibu()
     h = all_ibu[all_ibu["id_peserta"] == pid].sort_values("tanggal_pemeriksaan")
+
+    with st.container(border=True):
+        st.markdown("#### Biodata Kehamilan")
+        bio_a, bio_b, bio_c = st.columns(3)
+        bio_a.metric("Usia Ibu", f"{ibu_info.get('usia_ibu_tahun', '-')} tahun")
+        bio_b.metric("Pendamping", ibu_info.get("nama_orang_tua", "-"))
+        bio_c.metric("Usia Kehamilan Terdaftar", f"{ibu_info.get('usia_kehamilan_minggu', '-')} minggu")
+        st.caption(f"Alamat: {ibu_info.get('alamat_lengkap', '-')}")
 
     page_header(f"🏠 Selamat Datang, Ibu {ibu_info.get('nama', user.get('nama'))}", f"Wilayah Dusun: {ibu_info.get('alamat_dusun', '-')} &bull; ID: {pid}")
 
@@ -1300,6 +1328,18 @@ def view_ibu_dashboard(user: Dict[str, Any]):
         rule_lila = alt.Chart(pd.DataFrame({"y": [23.5]})).mark_rule(color=ACCENT_RED, strokeDash=[5, 4]).encode(y="y:Q")
         chart_card(st, ch_lila + rule_lila)
 
+    st.divider()
+    st.subheader("ðŸ“‹ Riwayat Pemeriksaan & Status")
+    riwayat_ibu = h.sort_values("tanggal_pemeriksaan", ascending=False).copy()
+    kolom_riwayat = [
+        kolom for kolom in (
+            "tanggal_pemeriksaan", "usia_kehamilan_minggu", "berat_kg", "lila_cm",
+            "hb_gdl", "status_kek", "status_anemia", "status_hipertensi",
+            "risiko", "jadwal_berikutnya"
+        ) if kolom in riwayat_ibu.columns
+    ]
+    st.dataframe(riwayat_ibu[kolom_riwayat], hide_index=True, width="stretch")
+
 
 def view_ibu_kia(user: Dict[str, Any]):
     ibu_info = _resolve_ibu_record(user)
@@ -1353,6 +1393,16 @@ def view_ibu_profil(user: Dict[str, Any]):
 # ====================================================================
 def _resolve_parent_kids(user: Dict[str, Any]) -> pd.DataFrame:
     uid = str(user.get("id", ""))
+    if is_demo_account(user):
+        parent_id = str(user.get("id_peserta", "ORT001")).strip().upper() or "ORT001"
+        participants = database.get_all_peserta()
+        if participants.empty or "jenis_peserta" not in participants.columns:
+            return pd.DataFrame()
+        kinds = participants["jenis_peserta"].fillna("").astype(str).str.strip() == "Balita"
+        if "id_orang_tua" in participants.columns:
+            linked = participants["id_orang_tua"].fillna("").astype(str).str.strip().str.upper() == parent_id
+            return participants[kinds & linked].copy().reset_index(drop=True)
+        return pd.DataFrame()
     return database.get_children_by_parent_user_id(uid)
 
 
