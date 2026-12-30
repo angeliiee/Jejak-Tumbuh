@@ -147,14 +147,25 @@
     <div class="sidebar-footer">
       <div class="sidebar-profile">
         <div class="sp-avatar">
-          {{ (session.get('user_name', 'U')[:1]) | upper }}
+          {% if session.get('user_role') == 'Kader' %}K{% else %}{{ (session.get('user_name', 'U')[:1]) | upper }}{% endif %}
         </div>
         <div class="sp-info">
           <div class="sp-name">{{ session.get('user_name', 'Pengguna') }}</div>
           <div class="sp-role">{{ session.get('user_role', 'Peserta') }}</div>
         </div>
-        <a href="{{ url_for('auth.logout') }}" class="sp-logout" title="Keluar">
-          <i class="fas fa-arrow-right-from-bracket"></i>
+        {% if session.get('user_role') == 'Kader' %}
+        <button type="button" class="sp-profile-edit" id="openKaderProfileEdit" data-profile-url="{{ url_for('peserta.kader_self_profile_api') }}" title="Edit Profil" aria-label="Edit Profil">
+          <i class="fas fa-user-pen" aria-hidden="true"></i>
+          <span>Edit Profil</span>
+        </button>
+        {% elif session.get('user_role') in ['Orang Tua Balita', 'Ibu Hamil'] %}
+        <button type="button" class="sp-profile-edit" id="openProfileEdit" data-profile-url="{{ url_for('peserta.self_profile_api') }}" title="Edit Profil" aria-label="Edit Profil">
+          <i class="fas fa-user-pen" aria-hidden="true"></i>
+          <span>Edit Profil</span>
+        </button>
+        {% endif %}
+        <a href="{{ url_for('auth.logout') }}" class="sp-logout" title="Keluar" aria-label="Keluar">
+          <i class="fas fa-arrow-right-from-bracket" aria-hidden="true"></i>
         </a>
       </div>
     </div>
@@ -210,6 +221,124 @@
   </main>
 </div>
 
+{% if session.get('user_role') in ['Orang Tua Balita', 'Ibu Hamil'] %}
+<div class="modal-backdrop profile-edit-backdrop" id="profileEditModal" hidden aria-hidden="true">
+  <section class="modal-dialog profile-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="profileEditTitle">
+    <div class="modal-header profile-edit-header">
+      <div>
+        <span class="profile-edit-eyebrow"><i class="fas fa-shield-heart" aria-hidden="true"></i> Profil Akun</span>
+        <h2 id="profileEditTitle">Edit Profil &amp; Ubah Password</h2>
+      </div>
+      <button type="button" class="modal-close-btn" id="closeProfileEdit" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="profile-edit-message" id="profileEditMessage" role="status" aria-live="polite" hidden></div>
+    <div class="profile-edit-grid">
+      <section class="profile-edit-section">
+        <h3><i class="fas fa-id-card" aria-hidden="true"></i> Biodata</h3>
+        <div class="form-group">
+          <label class="form-label" for="profileEditName">Nama</label>
+          <input class="form-control" id="profileEditName" maxlength="150" required>
+        </div>
+        <div class="profile-edit-fields-row">
+          <div class="form-group">
+            <label class="form-label" for="profileEditDusun">Dusun</label>
+            <select class="form-select" id="profileEditDusun" required>
+              <option value="Melati">Melati</option><option value="Mawar">Mawar</option>
+              <option value="Kenanga">Kenanga</option><option value="Anggrek">Anggrek</option>
+            </select>
+          </div>
+          <div class="form-group profile-role-field" id="profileParentChildField" hidden>
+            <label class="form-label" for="profileEditChild">Profil Balita</label>
+            <select class="form-select" id="profileEditChild"></select>
+          </div>
+          <div class="form-group profile-role-field" id="profileMotherAgeField" hidden>
+            <label class="form-label" for="profileEditMotherAge">Usia Ibu (tahun)</label>
+            <input class="form-control" id="profileEditMotherAge" type="number" min="10" max="60">
+          </div>
+          <div class="form-group profile-role-field" id="profileBirthField" hidden>
+            <label class="form-label" for="profileEditBirthDate" id="profileBirthLabel">Tanggal Lahir</label>
+            <input class="form-control" id="profileEditBirthDate" type="date">
+            <small class="profile-edit-help" id="profileBirthHelp"></small>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="profileEditAddress">Alamat Lengkap</label>
+          <input class="form-control" id="profileEditAddress" maxlength="240" placeholder="Jalan, RT/RW, atau patokan alamat">
+        </div>
+        <button type="button" class="btn btn-primary profile-edit-save" id="saveProfileBiodata"><i class="fas fa-check"></i> Simpan Biodata</button>
+      </section>
+
+      <section class="profile-edit-section profile-password-section">
+        <h3><i class="fas fa-lock" aria-hidden="true"></i> Ubah Password <span>opsional</span></h3>
+        <div class="form-group">
+          <label class="form-label" for="profileOldPassword">Password Lama</label>
+          <input class="form-control" id="profileOldPassword" type="password" autocomplete="current-password">
+        </div>
+        <div class="profile-edit-fields-row">
+          <div class="form-group">
+            <label class="form-label" for="profileNewPassword">Password Baru</label>
+            <input class="form-control" id="profileNewPassword" type="password" autocomplete="new-password" minlength="6">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profileConfirmPassword">Konfirmasi Password</label>
+            <input class="form-control" id="profileConfirmPassword" type="password" autocomplete="new-password" minlength="6">
+          </div>
+        </div>
+        <p class="profile-edit-help">Password baru minimal 6 karakter. Isi ketiga kolom untuk mengganti password.</p>
+        <button type="button" class="btn btn-secondary profile-edit-save" id="saveProfilePassword"><i class="fas fa-key"></i> Ubah Password</button>
+      </section>
+    </div>
+  </section>
+</div>
+{% endif %}
+
+{% if session.get('user_role') == 'Kader' %}
+<div class="modal-backdrop profile-edit-backdrop" id="kaderProfileEditModal" hidden aria-hidden="true">
+  <section class="modal-dialog profile-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="kaderProfileEditTitle">
+    <div class="modal-header profile-edit-header">
+      <div>
+        <span class="profile-edit-eyebrow"><i class="fas fa-id-card" aria-hidden="true"></i> Profil Kader</span>
+        <h2 id="kaderProfileEditTitle">Edit Profil Kader</h2>
+      </div>
+      <button type="button" class="modal-close-btn" id="closeKaderProfileEdit" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="profile-edit-message" id="kaderProfileEditMessage" role="status" aria-live="polite" hidden></div>
+    <section class="profile-edit-section">
+      <div class="form-group">
+        <label class="form-label" for="kaderProfileName">Nama Kader</label>
+        <input class="form-control" id="kaderProfileName" maxlength="150" autocomplete="name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="kaderProfileUsername">User / Gmail</label>
+        <input class="form-control" id="kaderProfileUsername" readonly aria-describedby="kaderProfileIdentityHelp">
+        <small class="profile-edit-help" id="kaderProfileIdentityHelp">Identitas akun aktif ditampilkan di sini dan tidak dapat diubah dari modal ini.</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="kaderProfileOldPassword">Password (opsional)</label>
+        <input class="form-control" id="kaderProfileOldPassword" type="password" autocomplete="current-password" placeholder="Password lama">
+        <div class="profile-edit-fields-row" style="margin-top: 8px;">
+          <div class="form-group">
+            <label class="form-label" for="kaderProfileNewPassword">Password Baru</label>
+            <input class="form-control" id="kaderProfileNewPassword" type="password" autocomplete="new-password" minlength="6">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="kaderProfileConfirmPassword">Konfirmasi Password Baru</label>
+            <input class="form-control" id="kaderProfileConfirmPassword" type="password" autocomplete="new-password" minlength="6">
+          </div>
+        </div>
+        <small class="profile-edit-help">Kosongkan ketiga kolom jika password tidak ingin diubah.</small>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="kaderProfileWhatsapp">Edit Nomor WhatsApp Kader</label>
+        <input class="form-control" id="kaderProfileWhatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Contoh: 081234567890" required>
+        <small class="profile-edit-help">Gunakan nomor aktif, misalnya 08xxxxxxxxxx atau 628xxxxxxxxxx.</small>
+      </div>
+      <button type="button" class="btn btn-primary profile-edit-save" id="saveKaderProfile"><i class="fas fa-check" aria-hidden="true"></i> Simpan Profil</button>
+    </section>
+  </section>
+</div>
+{% endif %}
+
 {% if session.get('user_id') %}
 {% if session.get('user_role') in ['Ibu Hamil', 'Orang Tua Balita'] %}
 <a class="jt-wa-float" id="jtWaFloat" href="https://wa.me/62895325477877" target="_blank" rel="noopener noreferrer" aria-label="Konsultasi Posyandu di luar jadwal">
@@ -259,6 +388,11 @@
 <script src="{{ url_for('static', filename='js/toast.js') }}"></script>
 <script src="{{ url_for('static', filename='js/table_search.js') }}"></script>
 <script src="{{ url_for('static', filename='js/searchable_select.js') }}"></script>
+{% if session.get('user_role') in ['Orang Tua Balita', 'Ibu Hamil'] %}
+<script src="{{ url_for('static', filename='js/profile_modal.js') }}"></script>
+{% elif session.get('user_role') == 'Kader' %}
+<script src="{{ url_for('static', filename='js/kader_profile_modal.js') }}"></script>
+{% endif %}
 {% block extra_scripts %}{% endblock %}
 
 </body>

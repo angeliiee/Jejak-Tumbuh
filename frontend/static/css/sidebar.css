@@ -349,7 +349,7 @@
 
 /* ─── SIDEBAR FOOTER (User Profile) ───────────────────────── */
 .sidebar-footer {
-  padding: 12px;
+  padding: 12px 0;
   border-top: 1px solid var(--border-light);
   background: var(--card-subtle);
   margin-top: auto;
@@ -357,12 +357,14 @@
 
 .sidebar-profile {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 6px;
+  min-width: 0;
+  padding: 12px 0;
   border-radius: var(--radius-md);
   transition: background 0.18s;
-  cursor: pointer;
+  cursor: default;
   text-decoration: none;
 }
 
@@ -386,12 +388,13 @@
 }
 
 .sp-info {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   transition: opacity var(--dur), max-width var(--dur);
-  max-width: 140px;
+  max-width: calc(100% - 12px);
   opacity: 1;
+  text-align: center;
 }
 
 .sidebar.mini .sp-info {
@@ -416,20 +419,60 @@
 }
 
 .sp-logout {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
   color: var(--red);
-  padding: 6px;
+  padding: 0;
   border-radius: 6px;
   font-size: 0.95rem;
+  text-decoration: none;
   transition: background 0.15s;
-}
-
-.sidebar.mini .sp-logout {
-  display: none;
 }
 
 .sp-logout:hover {
   background: var(--red-light);
 }
+
+.sp-profile-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--mocha-dark);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+
+.sp-profile-edit:hover {
+  transform: translateY(-1px);
+  background: var(--beige);
+  color: var(--dark-brown);
+}
+
+.sp-profile-edit:focus-visible {
+  outline: 2px solid var(--mocha);
+  outline-offset: 2px;
+}
+
+.sidebar.mini .sp-info { display: none; }
+.sidebar.mini .sp-profile-edit span { display: none; }
+.sidebar.mini .sp-profile-edit,
+.sidebar.mini .sp-logout { width: 30px; height: 30px; min-width: 30px; flex-basis: 30px; }
+.sidebar.mini .sp-profile-edit { padding: 0; }
 
 /* ─── MOBILE TOGGLE & OVERLAY ─────────────────────────────── */
 .sidebar-mobile-toggle {

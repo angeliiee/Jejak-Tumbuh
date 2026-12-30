@@ -352,6 +352,25 @@
     updateRegistrationFields();
   }
 
+  var registrationForm = document.getElementById('form-reg');
+  var registrationEmail = document.getElementById('registration-email');
+  if (registrationForm && registrationEmail) {
+    registrationEmail.addEventListener('input', function () {
+      registrationEmail.setCustomValidity('');
+    });
+    registrationForm.addEventListener('submit', function (event) {
+      var email = registrationEmail.value.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        event.preventDefault();
+        registrationEmail.setCustomValidity('Masukkan alamat email aktif yang valid.');
+        registrationEmail.reportValidity();
+      } else {
+        registrationEmail.value = email;
+        registrationEmail.setCustomValidity('');
+      }
+    });
+  }
+
   // 1-Click Demo Account Autofill & Submit
   window.fillDemoAccount = function (registeredName, password, autoSubmit) {
     window.goToStep(3);

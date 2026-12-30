@@ -1,19 +1,23 @@
-id_orang_tua,user_id,nama_ayah,email,alamat_dusun,alamat_lengkap
-ORT001,039ac03f-e417-436f-8c7d-5201e1e7d6d2,Ayah Handal,ortu_4c698@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT002,c832e770-fb4b-45ee-bfef-ab9e0ea72c3d,Ayah Handal,ortu_56dbd@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT003,42fc704a-c337-4019-aadf-8b54da3fdaca,Ayah Handal,ortu_e8e93@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT004,fc107262-4106-4fd7-b846-8a3d27e67be5,Ayah Handal,ortu_f3cbc@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT005,7d8de0d8-186b-4888-93b5-092762bf3dd7,Ayah Handal,ortu_6f81c@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT006,35cbcd18-d34d-4b9e-b906-db8fba1b26f1,Ayah Handal,ortu_c5ae6@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT007,3e3ea319-0b31-4afa-a1c7-6c472cbd3a4b,Ayah Handal,ortu_58f12@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT008,e8d15cf5-dcea-4223-919d-bc719895b108,Ayah Handal,ortu_655c1@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT009,f6b19a10-3fd0-400d-94a0-5ad8d7189ce8,Ayah Handal,ortu_ba10c@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT010,b8c649f2-e0ac-41ea-a25f-2909aacc1dbb,jeje,angelicaflorentina05@gmail.com,Melati,RT 01 / RW 01
-ORT011,4d9de0f9-0823-45be-934e-d58102023676,Ayah Handal,ortu_3b193@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT012,f2cfc63e-303d-4327-877f-7f81bc0ddc58,Ayah Handal,ortu_ed930@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT013,e038b4f0-136b-4ddc-bd2f-28beb3e0d096,Ayah Handal,ortu_9e147@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT014,6c045093-95f7-4e37-93e5-f3e64d8bbced,Ayah Handal,ortu_fa1fb@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT015,93b7407f-a3af-4817-9a5f-1ffddcd7dd03,Ayah Handal,ortu_eca8d@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT016,5bc9c2f5-b355-4fef-bd37-15e235be3eed,Ayah Handal,ortu_b35d3@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT017,e91a62e0-b44e-4a5e-a237-ff261abd99e9,Ayah Handal,ortu_a4b6f@posyandu.id,Melati,Jalan Mawar Indah No 12
-ORT018,96bbb7b5-f292-4d97-a31f-1c839bb9b9af,Ayah Handal,ortu_38a96@posyandu.id,Melati,Jalan Mawar Indah No 12
+id_orang_tua,user_id,nama_ayah,email,alamat_dusun,alamat_lengkap,nama_ortu,no_wa_norm
+ORT001,039ac03f-e417-436f-8c7d-5201e1e7d6d2,Ayah Handal,ortu_4c698@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT002,c832e770-fb4b-45ee-bfef-ab9e0ea72c3d,Ayah Handal,ortu_56dbd@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT003,42fc704a-c337-4019-aadf-8b54da3fdaca,Ayah Handal,ortu_e8e93@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT004,fc107262-4106-4fd7-b846-8a3d27e67be5,Ayah Handal,ortu_f3cbc@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT005,7d8de0d8-186b-4888-93b5-092762bf3dd7,Ayah Handal,ortu_6f81c@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT006,35cbcd18-d34d-4b9e-b906-db8fba1b26f1,Ayah Handal,ortu_c5ae6@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT007,3e3ea319-0b31-4afa-a1c7-6c472cbd3a4b,Ayah Handal,ortu_58f12@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT008,e8d15cf5-dcea-4223-919d-bc719895b108,Ayah Handal,ortu_655c1@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT009,f6b19a10-3fd0-400d-94a0-5ad8d7189ce8,Ayah Handal,ortu_ba10c@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT010,b8c649f2-e0ac-41ea-a25f-2909aacc1dbb,jeje,angelicaflorentina05@gmail.com,Melati,RT 01 / RW 01,,
+ORT011,4d9de0f9-0823-45be-934e-d58102023676,Ayah Handal,ortu_3b193@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT012,f2cfc63e-303d-4327-877f-7f81bc0ddc58,Ayah Handal,ortu_ed930@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT013,e038b4f0-136b-4ddc-bd2f-28beb3e0d096,Ayah Handal,ortu_9e147@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT014,6c045093-95f7-4e37-93e5-f3e64d8bbced,Ayah Handal,ortu_fa1fb@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT015,93b7407f-a3af-4817-9a5f-1ffddcd7dd03,Ayah Handal,ortu_eca8d@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT016,5bc9c2f5-b355-4fef-bd37-15e235be3eed,Ayah Handal,ortu_b35d3@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT017,e91a62e0-b44e-4a5e-a237-ff261abd99e9,Ayah Handal,ortu_a4b6f@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT018,96bbb7b5-f292-4d97-a31f-1c839bb9b9af,Ayah Handal,ortu_38a96@posyandu.id,Melati,Jalan Mawar Indah No 12,,
+ORT019,6e0174fc-f98c-4914-a2f1-8f1fe0b95395,Garfil,,Kenanga,"tambun selatan, RT 010, RW 001, Dusun Kenanga",,
+ORT020,455a6cab-0a82-4c35-ae10-6f7076176ee9,Latifah,,Kenanga,"tambun selatan, RT 010, RW 001, Dusun Kenanga",,
+ORT021,1ce0c77c-3738-452a-b31b-f6b6307b8df0,Wiwi,,Kenanga,"tambun selatan, RT 010, RW 001, Dusun Kenanga",,
+ORT022,6ffb473a-464a-49bb-9699-e2b5f771bf4e,Angga,,Kenanga,"tambun selatan, RT 010, RW 001, Dusun Kenanga",angga,62895616637697

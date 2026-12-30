@@ -2,11 +2,13 @@
 Blueprint Route Peserta: Dashboard Orang Tua Balita & Dashboard Ibu Hamil.
 """
 from datetime import date, datetime
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 import pandas as pd
+import re
 
 from backend.decorators import login_required, role_required
 import database
+from database.users import change_local_user_password, get_user_profile_by_identity, normalize_whatsapp
 from services.dashboard_service import (
     build_ibu_chart_payload,
     build_kms_chart_payload,
@@ -15,6 +17,146 @@ from services.dashboard_service import (
 )
 
 peserta_bp = Blueprint("peserta", __name__)
+
+
+@peserta_bp.route("/profile", methods=["GET", "POST"])
+@login_required
+@role_required(["Orang Tua Balita", "Ibu Hamil"])
+def self_profile_api():
+    """Baca/perbarui hanya biodata dan password akun peserta yang sedang login."""
+    user_id = str(session.get("user_id", ""))
+    role = str(session.get("user_role", ""))
+    if request.method == "GET":
+        profile = database.get_self_profile(user_id, role)
+        if not profile:
+            return jsonify({"success": False, "message": "Profil peserta akun ini belum tersedia."}), 404
+        return jsonify({"success": True, "profile": profile})
+
+    payload = request.get_json(silent=True) or {}
+    action = str(payload.get("action", "biodata"))
+    if action == "password":
+        old_password = str(payload.get("password_lama", ""))
+        new_password = str(payload.get("password_baru", ""))
+        confirmation = str(payload.get("konfirmasi_password", ""))
+        if new_password != confirmation:
+            return jsonify({"success": False, "message": "Konfirmasi password baru tidak cocok."}), 400
+        success, message = database.change_user_password(user_id, old_password, new_password)
+        return jsonify({"success": success, "message": message}), (200 if success else 400)
+
+    if action != "biodata":
+        return jsonify({"success": False, "message": "Permintaan profil tidak dikenal."}), 400
+    values = {
+        "nama": str(payload.get("nama", "")).strip(),
+        "alamat_dusun": str(payload.get("alamat_dusun", "")).strip(),
+        "alamat_lengkap": str(payload.get("alamat_lengkap", "")).strip(),
+    }
+    if role == "Orang Tua Balita":
+        values.update({
+            "id_peserta": str(payload.get("id_peserta", "")).strip(),
+            "tanggal_lahir": str(payload.get("tanggal_lahir", "")).strip(),
+        })
+    else:
+        values.update({
+            "usia_ibu_tahun": payload.get("usia_ibu_tahun", ""),
+            "tanggal_lahir": str(payload.get("tanggal_lahir", "")).strip(),
+        })
+    success, message = database.update_self_profile(user_id, role, values)
+    if success:
+        session["user_name"] = values["nama"]
+        session["alamat_dusun"] = values["alamat_dusun"]
+        if role == "Ibu Hamil":
+            session["usia_ibu_tahun"] = values["usia_ibu_tahun"]
+    profile = database.get_self_profile(user_id, role) if success else None
+    return jsonify({"success": success, "message": message, "profile": profile}), (200 if success else 400)
+
+
+@peserta_bp.route("/profile/kader", methods=["GET", "POST"])
+@login_required
+@role_required(["Kader"])
+def kader_self_profile_api():
+    """Baca/perbarui nama dan nomor WhatsApp akun Kader yang sedang login."""
+    user_id = str(session.get("user_id", ""))
+    username = str(session.get("user_username") or session.get("username") or user_id).strip()
+    email = str(session.get("user_email", "")).strip()
+    if not user_id and not username and not email:
+        return jsonify({"success": False, "message": "Sesi login tidak ditemukan."}), 401
+
+    account = get_user_profile_by_identity(user_id=user_id, username=username, email=email) or {}
+    if account and str(account.get("role", "Kader")) != "Kader":
+        account = {}
+    is_demo_account = username.casefold() == "kader1" or user_id.casefold() == "kader1"
+    profile_username = str(account.get("username") or username or (email.split("@", 1)[0] if email else "") or ("kader1" if is_demo_account else user_id))
+    profile_email = str(account.get("email") or email or ("kader1@posyandu.id" if is_demo_account else ""))
+    profile_name = str(account.get("nama") or session.get("user_name") or ("Kader Citra Wijaya" if is_demo_account else profile_username or "Kader Posyandu"))
+    profile_phone = str(account.get("no_wa_norm") or account.get("nomor_wa") or session.get("no_wa_norm", "") or "62895325477877")
+    identity_label = " · ".join(value for value in (profile_username, profile_email) if value)
+
+    if request.method == "GET":
+        return jsonify({"success": True, "profile": {
+            "nama": profile_name,
+            "username": profile_username,
+            "email": profile_email,
+            "identity_label": identity_label,
+            "no_wa_norm": profile_phone,
+        }})
+
+    payload = request.get_json(silent=True) or {}
+    name = str(payload.get("nama", "")).strip()
+    phone_input = str(payload.get("nomor_wa", "")).strip()
+    phone = normalize_whatsapp(phone_input)
+    if not name or len(name) > 150:
+        return jsonify({"success": False, "message": "Nama wajib diisi (maksimal 150 karakter)."}), 400
+    if not phone or not re.fullmatch(r"[+\d\s().-]+", phone_input) or not (10 <= len(phone) <= 15):
+        return jsonify({"success": False, "message": "Nomor WhatsApp tidak valid. Gunakan nomor aktif dengan 10–15 digit."}), 400
+
+    old_password = str(payload.get("password_lama", ""))
+    new_password = str(payload.get("password_baru", ""))
+    confirmation = str(payload.get("konfirmasi_password", ""))
+    password_values = (old_password, new_password, confirmation)
+    password_change = any(password_values)
+    if password_change and not all(password_values):
+        return jsonify({"success": False, "message": "Isi password lama, password baru, dan konfirmasi password untuk mengganti password."}), 400
+    if password_change and new_password != confirmation:
+        return jsonify({"success": False, "message": "Konfirmasi password baru tidak cocok."}), 400
+    if password_change and len(new_password) < 6:
+        return jsonify({"success": False, "message": "Password baru minimal 6 karakter."}), 400
+
+    profile_identity = str(account.get("id") or account.get("username") or account.get("email") or profile_username or user_id)
+    success, message = database.update_user_profile(profile_identity, {
+        "nama": name,
+        "nomor_wa": phone,
+        "no_wa_norm": phone,
+    })
+    if not success and is_demo_account:
+        return jsonify({"success": False, "message": "Data akun demo Kader tidak dapat disimpan pada penyimpanan aktif."}), 400
+    if not success:
+        return jsonify({"success": False, "message": message}), 400
+
+    if password_change:
+        if account.get("__source") == "local":
+            password_ok, password_message = change_local_user_password(
+                profile_identity, profile_username, profile_email, old_password, new_password,
+            )
+        else:
+            password_ok, password_message = database.change_user_password(profile_identity, old_password, new_password)
+            if not password_ok and account.get("__source") == "session":
+                password_ok, password_message = change_local_user_password(
+                    profile_identity, profile_username, profile_email, old_password, new_password,
+                )
+        if not password_ok:
+            return jsonify({"success": False, "message": password_message}), 400
+
+    session["user_name"] = name
+    session["user_username"] = profile_username
+    session["user_email"] = profile_email
+    session["no_wa_norm"] = phone
+    return jsonify({"success": True, "message": "Profil Kader berhasil diperbarui.", "profile": {
+        "nama": name,
+        "username": profile_username,
+        "email": profile_email,
+        "identity_label": identity_label,
+        "no_wa_norm": phone,
+    }})
 
 
 def _is_demo_ortu_account(account):

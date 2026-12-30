@@ -274,6 +274,47 @@ def get_user_profile_by_id(user_id: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def get_user_profile_by_identity(user_id: str = "", username: str = "", email: str = "") -> Optional[Dict[str, Any]]:
+    """Temukan profil akun dengan ID, username, atau email dari identitas sesi."""
+    identities = []
+    for value in (user_id, username, email):
+        value = str(value or "").strip()
+        if value and value.casefold() not in [item.casefold() for item in identities]:
+            identities.append(value)
+    if not identities:
+        return None
+
+    client = get_supabase_client()
+    if is_connected() and client:
+        for field, value in (("id", user_id), ("username", username), ("email", email)):
+            value = str(value or "").strip()
+            if not value:
+                continue
+            try:
+                result = client.table("users").select("*").eq(field, value).limit(1).execute()
+                if result.data:
+                    return {**result.data[0], "__source": "supabase"}
+            except Exception as exc:
+                print(f"[Supabase] Error lookup user by {field}: {exc}")
+
+    users = load_local_csv("users")
+    if users.empty:
+        return None
+    for field, value in (("id", user_id), ("username", username), ("email", email)):
+        value = str(value or "").strip()
+        if value and field in users.columns:
+            matches = users[users[field].fillna("").astype(str).str.casefold().eq(value.casefold())]
+            if not matches.empty:
+                return {**matches.iloc[0].fillna("").to_dict(), "__source": "local"}
+    for identity in identities:
+        for field in ("id", "username", "email"):
+            if field in users.columns:
+                matches = users[users[field].fillna("").astype(str).str.casefold().eq(identity.casefold())]
+                if not matches.empty:
+                    return {**matches.iloc[0].fillna("").to_dict(), "__source": "local"}
+    return None
+
+
 def update_user_profile(user_id: str, updates: Dict[str, Any]) -> Tuple[bool, str]:
     """Memperbarui informasi profil pengguna (misalnya id_peserta setelah mengisi biodata)."""
     if not user_id:
@@ -281,15 +322,24 @@ def update_user_profile(user_id: str, updates: Dict[str, Any]) -> Tuple[bool, st
 
     client = get_supabase_client()
     if is_connected() and client:
-        try:
-            client.table("users").update(updates).eq("id", user_id).execute()
-            return True, "Profil berhasil diperbarui."
-        except Exception as e:
-            print(f"[Supabase] Error update profile: {e}")
+        fields = [("id", user_id)]
+        if "@" in str(user_id):
+            fields.append(("email", user_id))
+        else:
+            fields.append(("username", user_id))
+        for field, value in fields:
+            try:
+                result = client.table("users").update(updates).eq(field, value).select("id").execute()
+                if result.data:
+                    return True, "Profil berhasil diperbarui."
+            except Exception as e:
+                print(f"[Supabase] Error update profile by {field}: {e}")
 
     df = load_local_csv("users")
-    if not df.empty and "id" in df.columns:
-        idx = df[df["id"].astype(str) == str(user_id)].index
+    if not df.empty:
+        idx = df[df.get("id", pd.Series(index=df.index, dtype=str)).fillna("").astype(str) == str(user_id)].index
+        if len(idx) == 0 and "username" in df.columns:
+            idx = df[df["username"].fillna("").astype(str).str.casefold() == str(user_id).casefold()].index
         if len(idx) > 0:
             for k, v in updates.items():
                 if k in df.columns:
@@ -300,6 +350,85 @@ def update_user_profile(user_id: str, updates: Dict[str, Any]) -> Tuple[bool, st
             save_local_csv("users", df)
             return True, "Profil berhasil diperbarui secara lokal."
     return False, "Gagal memperbarui profil pengguna."
+
+
+def change_local_user_password(user_id: str, username: str, email: str, old_password: str, new_password: str) -> Tuple[bool, str]:
+    """Ubah hash password untuk akun yang tersimpan di users.csv."""
+    users = load_local_csv("users")
+    if users.empty:
+        return False, "Data akun lokal tidak tersedia."
+    mask = pd.Series(False, index=users.index)
+    for field, value in (("id", user_id), ("username", username), ("email", email)):
+        value = str(value or "").strip()
+        if value and field in users.columns:
+            mask |= users[field].fillna("").astype(str).str.casefold().eq(value.casefold())
+    if not mask.any():
+        return False, "Akun lokal tidak ditemukan."
+    index = users[mask].index[0]
+    if "password_hash" not in users.columns:
+        return False, "Password akun lokal tidak tersedia untuk diverifikasi."
+    if str(users.at[index, "password_hash"] or "") != gizi.hash_pw(old_password):
+        return False, "Password lama tidak cocok."
+    users.at[index, "password_hash"] = gizi.hash_pw(new_password)
+    if not save_local_csv("users", users):
+        return False, "Password gagal disimpan."
+    return True, "Password berhasil diperbarui."
+
+
+def change_user_password(user_id: str, old_password: str, new_password: str) -> Tuple[bool, str]:
+    """Verifikasi kata sandi lama dan ubah password akun aktif."""
+    if not user_id or not old_password or not new_password:
+        return False, "Lengkapi password lama dan password baru."
+    if len(new_password) < 6:
+        return False, "Password baru minimal 6 karakter."
+    if old_password == new_password:
+        return False, "Password baru harus berbeda dari password lama."
+
+    client = get_supabase_client()
+    if is_connected() and client:
+        auth_client = create_auth_client()
+        if not auth_client:
+            return False, "Layanan autentikasi sedang tidak tersedia."
+        try:
+            profile_result = client.table("users").select("id,email,username").eq("id", user_id).limit(1).execute()
+            profile = (profile_result.data or [None])[0]
+            if not profile and "@" not in str(user_id):
+                profile_result = client.table("users").select("id,email,username").eq("username", user_id).limit(1).execute()
+                profile = (profile_result.data or [None])[0]
+            if not profile or not profile.get("email"):
+                return False, "Akun tidak ditemukan. Silakan masuk kembali."
+            signed_in = auth_client.auth.sign_in_with_password({"email": profile["email"], "password": old_password})
+            if not getattr(signed_in, "user", None) or str(signed_in.user.id) != str(profile.get("id")):
+                return False, "Password lama tidak cocok."
+            auth_client.auth.update_user({"password": new_password})
+            try:
+                client.table("users").update({"password_hash": gizi.hash_pw(new_password)}).eq("id", profile["id"]).execute()
+            except Exception:
+                pass
+            return True, "Password berhasil diperbarui."
+        except Exception as exc:
+            message = str(exc).lower()
+            if "invalid login credentials" in message or "invalid_grant" in message:
+                return False, "Password lama tidak cocok."
+            return False, "Password gagal diperbarui. Periksa koneksi lalu coba lagi."
+
+    users = load_local_csv("users")
+    if users.empty:
+        return False, "Data akun tidak tersedia."
+    id_match = users.get("id", pd.Series(index=users.index, dtype=str)).fillna("").astype(str).eq(str(user_id))
+    if not id_match.any() and "username" in users.columns:
+        id_match = users["username"].fillna("").astype(str).str.casefold().eq(str(user_id).casefold())
+    if not id_match.any():
+        return False, "Akun tidak ditemukan. Silakan masuk kembali."
+    index = users[id_match].index[0]
+    if "password_hash" not in users.columns:
+        return False, "Password akun lokal tidak tersedia untuk diverifikasi."
+    if str(users.at[index, "password_hash"] or "") != gizi.hash_pw(old_password):
+        return False, "Password lama tidak cocok."
+    users.at[index, "password_hash"] = gizi.hash_pw(new_password)
+    if not save_local_csv("users", users):
+        return False, "Password gagal disimpan."
+    return True, "Password berhasil diperbarui."
 
 
 def get_users() -> pd.DataFrame:

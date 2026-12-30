@@ -27,7 +27,7 @@ class Config:
     APP_TAGLINE = "Posyandu Digital Terintegrasi"
     APP_VERSION = "6.0"
 
-    SECRET_KEY = os.environ.get("SECRET_KEY")
+    SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
     TEMPLATES_AUTO_RELOAD = os.environ.get("FLASK_DEBUG", "0") == "1"
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
@@ -37,16 +37,11 @@ class Config:
     TEMPLATE_FOLDER = str(FRONTEND_DIR / "templates")
     STATIC_FOLDER = str(FRONTEND_DIR / "static")
 
-    # Identitas Posyandu untuk Kop Laporan Resmi (PDF & Excel)
-    POSYANDU_NAME = os.environ.get("POSYANDU_NAME", "POSYANDU MAWAR — JEJAK TUMBUH")
-    POSYANDU_INSTITUTION = os.environ.get(
-        "POSYANDU_INSTITUTION",
-        "PEMERINTAH KABUPATEN / KOTA — DINAS KESEHATAN",
-    )
-    POSYANDU_PUSKESMAS = os.environ.get("POSYANDU_PUSKESMAS", "Puskesmas Pembina Wilayah")
-    POSYANDU_ALAMAT = os.environ.get(
-        "POSYANDU_ALAMAT",
-        "Sistem Integrasi Standar Pertumbuhan WHO & Pemantauan Maternal Kemenkes RI",
-    )
+    # Identitas sistem untuk dokumen laporan. Unit dan alamat diisi hanya jika
+    # tersedia melalui konfigurasi deployment.
+    POSYANDU_NAME = os.environ.get("POSYANDU_NAME", APP_NAME)
+    POSYANDU_INSTITUTION = os.environ.get("POSYANDU_INSTITUTION", "Sistem Informasi Posyandu Digital")
+    POSYANDU_PUSKESMAS = os.environ.get("POSYANDU_PUSKESMAS", "")
+    POSYANDU_ALAMAT = os.environ.get("POSYANDU_ALAMAT", "")
 
     TAHUN_OPTIONS = [2024, 2025, 2026, 2027]

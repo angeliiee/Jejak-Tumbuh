@@ -13,7 +13,7 @@ def parse_registration_payload(form_data: Dict[str, Any]) -> Tuple[bool, str, Op
     """Memvalidasi dan menyusun payload registrasi mandiri Ibu Hamil atau Orang Tua Balita."""
     role = str(form_data.get("role", "Orang Tua Balita")).strip()
     nama = str(form_data.get("nama", "")).strip()
-    email = str(form_data.get("email", "")).strip()
+    email = str(form_data.get("email", "")).strip().lower()
     pw = str(form_data.get("password", ""))
     pw_conf = str(form_data.get("password_confirm", ""))
 
@@ -23,12 +23,13 @@ def parse_registration_payload(form_data: Dict[str, Any]) -> Tuple[bool, str, Op
     if not nama or not pw:
         return False, "Seluruh kolom bertanda bintang wajib diisi.", None
 
-    if email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-        return False, "Format alamat email tidak valid.", None
+    if not email or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        return False, "Email aktif wajib diisi dengan format yang valid.", None
 
-    nomor_wa = normalize_whatsapp(form_data.get("nomor_wa", ""))
-    if not nomor_wa:
-        return False, "Nomor WhatsApp wajib diisi dengan 10–15 digit yang valid.", None
+    nomor_wa_input = str(form_data.get("nomor_wa", "")).strip()
+    nomor_wa = normalize_whatsapp(nomor_wa_input) if nomor_wa_input else ""
+    if nomor_wa_input and not nomor_wa:
+        return False, "Nomor WhatsApp opsional harus berisi 10–15 digit yang valid.", None
 
     if len(pw) < 6:
         return False, "Kata sandi minimal 6 karakter.", None

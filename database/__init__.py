@@ -9,6 +9,7 @@ from .users import (
     sign_out_user,
     get_user_profile_by_id,
     update_user_profile,
+    change_user_password,
     get_users,
     get_user_by_username,
     authenticate_user,
@@ -29,6 +30,7 @@ from .peserta import (
     delete_peserta,
     generate_next_id
 )
+from .profile import get_self_profile, update_self_profile
 from .pemeriksaan import (
     get_pemeriksaan_balita,
     get_pemeriksaan_ibu,

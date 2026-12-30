@@ -1,1 +1,2 @@
-id_laporan,periode,kelompok,variabel,dibuat_oleh,tanggal_dibuat,status,tanggal_serah
+id_laporan,periode,kelompok,variabel,dibuat_oleh,tanggal_dibuat,status,tanggal_serah,catatan
+LAP001,Semua Periode,Balita & Ibu Hamil,Antropometri WHO & Maternal,Kader Citra Wijaya,2026-12-18,Siap diserahkan,,

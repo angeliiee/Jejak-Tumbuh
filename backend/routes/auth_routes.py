@@ -1,6 +1,7 @@
 """
 Blueprint Autentikasi, Landing Page, dan Panduan Umum.
 """
+import re
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from backend.decorators import role_home_endpoint
@@ -43,6 +44,7 @@ def login():
     if sukses and user_prof:
         session.clear()
         session["user_id"] = str(user_prof.get("id") or user_prof.get("username") or target)
+        session["user_username"] = user_prof.get("username") or (target if "@" not in target else "")
         session["user_name"] = user_prof.get("nama") or target
         session["user_role"] = user_prof.get("role") or "Kader"
         session["user_email"] = user_prof.get("email") or ""
@@ -63,6 +65,10 @@ def login():
 @auth_bp.route("/register", methods=["POST"])
 def register():
     """Proses pendaftaran akun pengguna baru mandiri."""
+    email = request.form.get("email", "").strip()
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        flash("Email aktif wajib diisi dengan format yang valid.", "danger")
+        return redirect(url_for("auth.landing"))
     sukses, pesan = register_participant_account(request.form)
     flash(pesan, "success" if sukses else "danger")
     return redirect(url_for("auth.landing"))
